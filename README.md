@@ -74,9 +74,11 @@ Most personal finance tools either force you to hand over live banking credentia
 | **Universal LLM Gateway (Vertex, OpenAI, Claude, Local Ollama, Offline)** | Yes | N/A | Locked | N/A |
 | **Zero double-counting (UTR transfer &amp; CRED pairing)** | Yes | Manual | Rare | Partial |
 | **Full Assets &amp; Debts (Banks, Crypto, Property, Vehicles, Gold, Chits, Mortgages)** | Yes | Manual | Partial | No |
+| **Multi-Currency Live FX Engine (10 currencies, exact Decimal USD-pivot)** | Yes | Manual | Paid | Partial |
 | **Cashflow Sankey, Net Worth History, Money In/Out &amp; P&amp;L/Balance Sheet Reports** | Yes | Manual | Paid | No |
 | **Financial Plan (Monthly Budgets, Wealth Goals &amp; FIRE Simulator)** | Yes | Manual | Paid | No |
 | **Bills Calendar &amp; Auto-Detected Recurring Commitments** | Yes | Manual | Partial | Partial |
+| **Daily Bookkeeping (Quick-Add, Split Transactions &amp; Dry-Run Rule Builder)** | Yes | Manual | Yes | Partial |
 | **Human-in-the-Loop rules (tag once -> 0 tokens forever)** | Yes | N/A | Partial | Partial |
 | **AG-UI Conversational Assistant (live SQLite tools + charts)** | Yes | No | Paid Add-on | No |
 | **Self-hostable on 1 container ($0/mo Cloud Run tier)** | Yes | N/A | No | No |
@@ -137,16 +139,16 @@ Most personal finance tools either force you to hand over live banking credentia
       <img src="assets/overview-heatmap.png" alt="Mintrail Spend Heatmap and Merchants" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <strong>8. Unified Balance Sheet: Assets &amp; Debts Hub</strong><br />
-      <sub>Assets vs Debts ratio bar across Banks, Crypto, Properties, Vehicles, Stocks, Mutual Funds, FDs, RDs, EPF, 24K Gold (<code>grams x rate</code>), Chits, Cards, Mortgages, and Loans.</sub>
+      <strong>8. Unified Balance Sheet: Multi-Currency Assets &amp; Debts Hub</strong><br />
+      <sub>Assets vs Debts ratio bar across Banks, Crypto, Properties, Vehicles, Stocks, Mutual Funds, FDs, RDs, EPF, 24K Gold (<code>grams x rate</code>), Chits, Cards, Mortgages, and Loans with automatic multi-currency FX conversion into your base currency.</sub>
       <br /><br />
       <img src="assets/accounts-wealth.png" alt="Mintrail Accounts and Wealth" width="100%" />
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>9. Canonical Transactions Ledger</strong><br />
-      <sub>Search merchant/UPI remark/UTR, multi-filter by Debit/Credit/Account/Category/Type/Date/Review, sort by date or amount, inline tag, manual entry, and CSV export.</sub>
+      <strong>9. Canonical Transactions Ledger &amp; Split Transactions</strong><br />
+      <sub>Search merchant/UPI remark/UTR, multi-filter by Debit/Credit/Account/Category/Type/Date/Review, sort by date or amount, Quick-Add manual entries, Split transactions across categories, inline tag, delete, and CSV export.</sub>
       <br /><br />
       <img src="assets/transactions-ledger.png" alt="Mintrail Transactions Ledger" width="100%" />
     </td>
@@ -165,8 +167,8 @@ Most personal finance tools either force you to hand over live banking credentia
       <img src="assets/ask-ai-agui.png" alt="Mintrail Ask AI AG-UI Popout" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <strong>12. Universal LLM Gateway, Telemetry &amp; Local Rules</strong><br />
-      <sub>Switch between Vertex AI, Gemini API, OpenAI, Anthropic, Local Ollama, OpenRouter/LM Studio, or Offline Mode; inspect token costs; manage local rules; export/restore lossless JSON backups.</sub>
+      <strong>12. Universal LLM Gateway, Live FX, Telemetry &amp; Rule Builder</strong><br />
+      <sub>Switch between Vertex AI, Gemini API, OpenAI, Anthropic, Local Ollama, OpenRouter/LM Studio, or Offline Mode; refresh live multi-currency FX rates; inspect import + chat token costs; build/preview local rules; download and upload-restore lossless JSON backups.</sub>
       <br /><br />
       <img src="assets/settings-telemetry.png" alt="Mintrail Settings and AI Telemetry" width="100%" />
     </td>
@@ -192,7 +194,7 @@ Most personal finance tools either force you to hand over live banking credentia
 
 ```mermaid
 flowchart LR
-    U["Statement Upload (PDF / XLSX / XLS / CSV / TXT)"] --> S["RAM-Only Decrypt & Page-1 PII Scrubber"]
+    U["Statement Upload (PDF / XLSX / XLS / CSV / TXT)"] --> S["RAM-Only Decrypt & Multi-Page PII Scrubber"]
     S --> E["Parallel Multimodal Extraction (LangGraph)"]
     E --> V["Deterministic Balance-Checksum Verifier"]
     V -- "Delta != 0" --> R["Targeted Chunk Self-Heal Retry"]
@@ -210,8 +212,8 @@ flowchart LR
 |---|---|
 | **Backend API** | FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, Python 3.12 |
 | **Multi-Agent Pipeline &amp; LLM Gateway** | LangGraph + LangChain `init_chat_model` universal gateway (Vertex AI ADC, Google AI Studio, OpenAI, Anthropic, Local Ollama, LM Studio / vLLM / OpenRouter / LiteLLM Proxy, and Offline Rules-Only mode) |
-| **Document Processing** | PyMuPDF (RAM-only decryption + page-1 bbox PII redaction), `openpyxl`, `xlrd` |
-| **Database &amp; Replication** | SQLite (WAL mode, 10 `user_id`-scoped tables) + Litestream GCS replication |
+| **Document Processing** | PyMuPDF (RAM-only decryption + multi-page bbox PII redaction including owner name &amp; postal address), `openpyxl`, `xlrd` |
+| **Database &amp; Replication** | SQLite (WAL mode, 14 `user_id`-scoped &amp; FX tables via Alembic) + Litestream GCS replication |
 | **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, Radix UI, Recharts, Vitest |
 | **Infrastructure** | Multi-stage Docker, Docker Compose, Terraform (`hashicorp/google ~> 6.0`), GitHub Actions CI |
 
@@ -346,7 +348,7 @@ terraform apply
 | **Assistant (JSON)** | `POST /api/v1/advisor/ask` | Fast-tier AI financial Q&amp;A over live vault metrics |
 | **Accounts** | `GET / POST / PATCH / DELETE /api/v1/accounts` | Full Assets &amp; Debts CRUD (banks, crypto, property, vehicles, stocks, MFs, FDs, gold, chits, mortgages, loans) |
 | **Transactions** | `GET / POST /api/v1/transactions` | Search, multi-filter, sort, pagination, manual entry &amp; totals |
-| **Transactions** | `PATCH / DELETE /api/v1/transactions/{id}` | Inline category, type, merchant, notes updates &amp; deletion |
+| **Transactions** | `PATCH / DELETE /api/v1/transactions/{id}`, `POST /api/v1/transactions/{id}/split` | Inline category/type/merchant updates, deletion &amp; exact-sum multi-category split transactions |
 | **Transactions** | `GET /api/v1/transactions/export.csv` | Download CSV-injection-safe canonical ledger (`mintrail-transactions.csv`) |
 | **Categories** | `GET / POST /api/v1/categories` | System and custom category management |
 | **Imports** | `POST /api/v1/imports/upload` | Upload PDF/XLSX/XLS/CSV/TXT statement (canonical or enrichment) |
@@ -356,8 +358,9 @@ terraform apply
 | **Review (HIL)** | `POST /api/v1/review-queue/link-asset` | Approve or dismiss FD/RD/SIP/Gold/Chit portfolio links |
 | **Recurring** | `GET /api/v1/recurring` | Auto-detected recurring outflows, inflows, and price-change flags |
 | **Settings** | `GET / PATCH /api/v1/settings` | LLM provider/gateway routing, currency, FY start month, auto-purge &amp; ATM preferences |
-| **Telemetry** | `GET /api/v1/settings/ai-costs` | Cumulative USD cost and per-model token usage breakdown (statement imports) |
-| **Rules &amp; Backup** | `GET / DELETE /api/v1/rules`, `GET / POST /api/v1/settings/backup.json` &amp; `restore.json` | Deterministic merchant rules &amp; lossless JSON vault backup/restore |
+| **Telemetry** | `GET /api/v1/settings/ai-costs` | Cumulative USD cost and per-model token usage breakdown (statement imports + Ask Mintrail chat) |
+| **Multi-Currency FX** | `GET / PUT /api/v1/settings/fx-rates`, `POST /api/v1/settings/fx-rates/refresh` | Cached USD-pivot FX rates across 10 currencies, manual overrides &amp; keyless ECB/Frankfurter live refresh |
+| **Rules &amp; Backup** | `GET / POST / DELETE /api/v1/rules`, `POST /api/v1/rules/preview`, `backup.json` &amp; `restore.json` | Deterministic merchant rules with dry-run preview &amp; lossless JSON vault backup/restore |
 
 </details>
 
@@ -382,7 +385,7 @@ terraform -chdir=infra/terraform validate
 
 Mintrail is engineered with a zero-trust, privacy-first stance for personal financial data:
 
-- **Local PII Redaction:** Statement page-1 headers (email, phone, PAN, CIF/CRN/CKYC, full account numbers) are scrubbed locally before AI extraction while keeping only the last-4 mask for account matching.
+- **Multi-Page Local PII Redaction:** Statement headers across every PDF page (owner name, postal address, PIN codes, email, phone, PAN, Aadhaar, CIF/CRN/CKYC, full account numbers) are scrubbed locally before AI extraction while keeping only the last-4 mask for account matching.
 - **RAM-Only PDF Passwords:** Decryption passwords for protected statements are used strictly in memory and are never logged, stored in SQLite, or written to disk.
 - **Flexible Zero-Key or Local AI:** Run 100% locally via Ollama / LM Studio, authenticate to GCP Vertex AI via Google ADC with zero static API keys, or bring your own OpenAI / Anthropic / Gemini API key.
 - **Hardened Authentication &amp; Audit Trail:** OAuth 2.0 PKCE + constant-time CSRF state checks, `HttpOnly` / `SameSite=Lax` signed sessions, production secret fail-fast, `ALLOWED_EMAILS` allowlist enforcement, Argon2id password hashing, security headers (CSP, HSTS, `X-Frame-Options: DENY`), rate limiting, and transactional audit logging with secret redaction.
@@ -422,9 +425,10 @@ All contributors and community members are expected to foster a welcoming, respe
 - [x] Cashflow Sankey, Net Worth History, Money In vs Money Out &amp; Executive P&amp;L / Balance Sheet Reports
 - [x] Financial Plan: Monthly Category Budgets, Wealth Goals Tracker &amp; FIRE Projection Simulator
 - [x] Monthly Bills Calendar View &amp; Expanded Assets/Debts (Crypto, Properties, Vehicles, Mortgages, Auto Loans)
-- [x] Lossless JSON Vault Backup &amp; Restore + Manual Transaction Entry
+- [x] Lossless JSON Vault Backup &amp; Upload Restore + Quick-Add &amp; Split Transactions
+- [x] Multi-Currency Live FX Engine (10 currencies, exact Decimal USD-pivot conversion &amp; live ECB/Frankfurter refresh)
+- [x] Full Merchant Rule Builder with Dry-Run Preview, Multi-Page PII Redaction &amp; Ask Mintrail Chat Token Telemetry
 - [ ] Mutual fund CAMS/KFintech CAS importer with live AMFI/market pricing &amp; XIRR calculation
-- [ ] Multi-currency live FX conversion for USD/EUR/GBP accounts and stocks
 - [ ] Native MCP Server exposing read/write ledger tools to Claude Desktop, Cursor &amp; Antigravity
 - [ ] Zero-credential local IMAP / Gmail transaction alert &amp; e-statement watcher
 - [ ] Mobile PWA quick-entry drawer for daily cash-wallet expenses
