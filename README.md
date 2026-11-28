@@ -16,17 +16,17 @@
     <a href="https://github.com/supersextillion-oss">
       <img src="https://img.shields.io/badge/org-Supersextillion%20OSS-7fee64?style=flat-square&labelColor=171717" alt="Supersextillion OSS" />
     </a>
-    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/stargazers">
-      <img src="https://img.shields.io/github/stars/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=7fee64&labelColor=171717" alt="GitHub Stars" />
+    <a href="https://github.com/supersextillion-oss/mintline/stargazers">
+      <img src="https://img.shields.io/github/stars/supersextillion-oss/mintline?style=flat-square&color=7fee64&labelColor=171717" alt="GitHub Stars" />
     </a>
-    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/network/members">
-      <img src="https://img.shields.io/github/forks/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="GitHub Forks" />
+    <a href="https://github.com/supersextillion-oss/mintline/network/members">
+      <img src="https://img.shields.io/github/forks/supersextillion-oss/mintline?style=flat-square&color=3fe280&labelColor=171717" alt="GitHub Forks" />
     </a>
-    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/issues">
-      <img src="https://img.shields.io/github/issues/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=9cbf93&labelColor=171717" alt="GitHub Issues" />
+    <a href="https://github.com/supersextillion-oss/mintline/issues">
+      <img src="https://img.shields.io/github/issues/supersextillion-oss/mintline?style=flat-square&color=9cbf93&labelColor=171717" alt="GitHub Issues" />
     </a>
-    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/commits/main">
-      <img src="https://img.shields.io/github/last-commit/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="Last Commit" />
+    <a href="https://github.com/supersextillion-oss/mintline/commits/main">
+      <img src="https://img.shields.io/github/last-commit/supersextillion-oss/mintline?style=flat-square&color=3fe280&labelColor=171717" alt="Last Commit" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/license-MIT-3fe280?style=flat-square&labelColor=171717" alt="License: MIT" />
@@ -194,8 +194,8 @@ flowchart LR
 
 ```bash
 # 1. Clone and configure
-git clone https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents.git
-cd personal-expense-tracker-ai-agents
+git clone https://github.com/supersextillion-oss/mintline.git
+cd mintline
 cp .env.example .env
 # Edit .env and set GCP_PROJECT_ID (and AUTH_MODE=local for local password login)
 
@@ -377,8 +377,8 @@ All contributors and community members are expected to foster a welcoming, respe
 ## Repository Stats &amp; Contributors
 
 <div align="center">
-  <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=supersextillion-oss/personal-expense-tracker-ai-agents" alt="Mintline Contributors" />
+  <a href="https://github.com/supersextillion-oss/mintline/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=supersextillion-oss/mintline" alt="Mintline Contributors" />
   </a>
 </div>
 
