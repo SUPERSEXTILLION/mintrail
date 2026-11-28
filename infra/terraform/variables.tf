@@ -18,7 +18,7 @@ variable "service_name" {
 variable "app_name" {
   description = "Display name shown on the landing page and navigation"
   type        = string
-  default     = "Kosh"
+  default     = "Mintline"
 }
 
 variable "image" {

@@ -6,7 +6,7 @@ import {
   Button,
   Eyebrow,
   Field,
-  KoshLogoMark,
+  MintlineLogoMark,
   TerminalCard,
   TextInput,
 } from "../components/kit";
@@ -105,17 +105,14 @@ export default function LandingSignIn() {
       <header className="relative z-10 border-b border-divider bg-raise/75 backdrop-blur-[10px]">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <KoshLogoMark className="size-7" />
+            <MintlineLogoMark className="size-7" />
             <span className="display text-xl font-medium text-t1">
-              {authConfig?.app_name || "Kosh"}
+              {authConfig?.app_name || "Mintline"}
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="mono hidden text-[11px] uppercase tracking-[0.06em] text-deep-fern sm:inline">
-              Vertex AI ADC · SQLite Litestream
-            </span>
             <Badge tone="info">
-              <Lock className="size-3 text-signal" /> Private Vault
+              <Lock className="size-3 text-signal" /> Private Access
             </Badge>
           </div>
         </div>
@@ -138,8 +135,8 @@ export default function LandingSignIn() {
                   <span className="text-t1">verified on one private terminal.</span>
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-moss-80">
-                  Drop monthly or full-year PDF, Excel, or CSV bank statements. Kosh runs a
-                  balance-verified Gemini 4 LangGraph pipeline with automatic self-transfer and CRED
+                  Drop monthly or full-year PDF, Excel, or CSV bank statements. Mintline runs a
+                  balance-verified Gemini 4 pipeline with automatic self-transfer and CRED
                   reconciliation across your banks, FDs, RDs, Gold, Chits, and EPF.
                 </p>
               </div>
@@ -210,8 +207,8 @@ export default function LandingSignIn() {
                   {isLocal
                     ? needsSetup
                       ? "Initialize your vault"
-                      : "Unlock Kosh terminal"
-                    : "Sign in to your vault"}
+                      : "Unlock Mintline terminal"
+                    : "Sign in to Mintline"}
                 </h2>
                 <p className="mt-1 text-xs text-t2">
                   {isLocal

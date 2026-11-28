@@ -1,9 +1,23 @@
 {
-  "name": "Kosh Wealth Terminal",
-  "short_name": "Kosh",
+  "name": "Mintline",
+  "short_name": "Mintline",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "description": "Self-hosted multi-agent personal expense tracker and unified wealth terminal"
+  "description": "Personal wealth and expense intelligence terminal",
+  "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

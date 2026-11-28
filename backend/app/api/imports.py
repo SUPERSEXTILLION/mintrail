@@ -8,13 +8,14 @@ from collections import defaultdict
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.agents.ingestion_graph import IngestionDependencies, run_statement_ingestion
 from app.auth.deps import get_current_user, get_db, get_settings
 from app.core.config import Settings
 from app.core.documents import detect_file_format
-from app.models.tables import Account, MerchantRule, StatementImport, Transaction, User
+from app.models.tables import Account, Category, MerchantRule, StatementImport, Transaction, User
 from app.services.audit import record_audit
 from app.services.rules import apply_single_rule_retroactively
 
@@ -288,12 +289,34 @@ def resolve_review_group(
 ) -> dict:
     updated = 0
     rule_id: int | None = None
+    pattern = body.merchant_clean.strip()
+    cat_obj = (
+        db.query(Category)
+        .filter(Category.id == body.category_id, Category.user_id == user.id)
+        .one_or_none()
+    )
+
+    def _sync_type(t: Transaction) -> None:
+        if body.txn_type_override:
+            t.txn_type = body.txn_type_override
+            return
+        if cat_obj is None:
+            return
+        if cat_obj.kind == "income" and t.direction == "credit":
+            t.txn_type = "income"
+        elif cat_obj.kind == "expense" and t.direction == "debit":
+            t.txn_type = "expense"
+        elif cat_obj.kind == "investment":
+            t.txn_type = "investment_flow"
+        elif cat_obj.kind == "transfer":
+            t.txn_type = "transfer"
+
     if body.save_rule:
         rule = MerchantRule(
             user_id=user.id,
             match_field="merchant_clean",
             match_type="exact",
-            pattern=body.merchant_clean.strip(),
+            pattern=pattern,
             category_id=body.category_id,
             txn_type_override=body.txn_type_override,
             created_from_review=True,
@@ -302,12 +325,22 @@ def resolve_review_group(
         db.flush()
         rule_id = rule.id
         updated = apply_single_rule_retroactively(db, user_id=user.id, rule=rule)
+        matched_rows = (
+            db.query(Transaction)
+            .filter(
+                Transaction.user_id == user.id,
+                func.lower(func.trim(Transaction.merchant_clean)) == pattern.lower(),
+            )
+            .all()
+        )
+        for t in matched_rows:
+            _sync_type(t)
     else:
         rows = (
             db.query(Transaction)
             .filter(
                 Transaction.user_id == user.id,
-                Transaction.merchant_clean == body.merchant_clean.strip(),
+                func.lower(func.trim(Transaction.merchant_clean)) == pattern.lower(),
                 Transaction.needs_review.is_(True),
             )
             .all()
@@ -317,8 +350,7 @@ def resolve_review_group(
             t.categorized_by = "user"
             t.confidence = 1.0
             t.needs_review = False
-            if body.txn_type_override:
-                t.txn_type = body.txn_type_override
+            _sync_type(t)
             updated += 1
 
     record_audit(

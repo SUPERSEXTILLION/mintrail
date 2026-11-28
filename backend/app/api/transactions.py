@@ -282,7 +282,7 @@ def export_transactions_csv(
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="kosh-transactions.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="mintline-transactions.csv"'},
     )
 
 

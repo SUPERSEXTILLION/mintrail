@@ -15,33 +15,32 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 export const RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-abyss";
 
-/** Geometric isometric cube mark in Modal phosphor green gradient (zero hex literals). */
-export function KoshLogoMark({ className = "size-7" }: { className?: string }) {
+/** Geometric Mintline monogram mark styled purely via CSS custom properties (zero hex literals). */
+export function MintlineLogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden
     >
-      <polygon
-        points="16,2 29,9.5 16,17 3,9.5"
-        style={{ fill: "var(--color-lime)" }}
+      <defs>
+        <linearGradient id="mlMarkMain" x1="6" y1="12" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" style={{ stopColor: "var(--color-lime)" }} />
+          <stop offset="60%" style={{ stopColor: "var(--color-signal)" }} />
+          <stop offset="100%" style={{ stopColor: "var(--color-emerald)" }} />
+        </linearGradient>
+        <linearGradient id="mlMarkAccent" x1="26" y1="32" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" style={{ stopColor: "var(--color-signal)" }} />
+          <stop offset="100%" style={{ stopColor: "var(--color-emerald-deep)" }} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M6 52V12H16.5L32 27.5L47.5 12H58V52H51V20L19 52V27.5L25.5 34L29 30.5L13 14.5V52H6Z"
+        fill="url(#mlMarkMain)"
       />
-      <polygon
-        points="3,9.5 16,17 16,30 3,22.5"
-        style={{ fill: "var(--color-emerald)" }}
-      />
-      <polygon
-        points="29,9.5 16,17 16,30 29,22.5"
-        style={{ fill: "var(--color-emerald-deep)" }}
-      />
-      <polyline
-        points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5 16,2"
-        strokeWidth="1"
-        style={{ stroke: "var(--color-t1)", strokeOpacity: 0.35 }}
-      />
+      <polygon points="26,52 46,32 46,52" fill="url(#mlMarkAccent)" />
     </svg>
   );
 }

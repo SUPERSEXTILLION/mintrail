@@ -41,6 +41,8 @@ export default function ImportsPage() {
   // Review selection per merchant group
   const [pickedCat, setPickedCat] = useState<Record<string, string>>({});
   const [saveRuleMap, setSaveRuleMap] = useState<Record<string, boolean>>({});
+  const [resolvingKey, setResolvingKey] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const currency = me?.default_currency || "INR";
 
@@ -131,22 +133,29 @@ export default function ImportsPage() {
     }
   };
 
-  const resolveMerchant = async (merchantClean: string) => {
-    const catId = pickedCat[merchantClean];
-    if (!catId) return;
+  const resolveMerchant = async (merchantClean: string, categoryIdStr: string) => {
+    if (!categoryIdStr) return;
     const saveRule = saveRuleMap[merchantClean] ?? true;
-    await api("/api/v1/review-queue/resolve", {
-      method: "POST",
-      body: {
-        merchant_clean: merchantClean,
-        category_id: Number(catId),
-        save_rule: saveRule,
-      },
-    });
-    setQueue((prev) => ({
-      ...prev,
-      merchant_groups: prev.merchant_groups.filter((g) => g.merchant_clean !== merchantClean),
-    }));
+    setResolvingKey(merchantClean);
+    setReviewError(null);
+    try {
+      await api("/api/v1/review-queue/resolve", {
+        method: "POST",
+        body: {
+          merchant_clean: merchantClean,
+          category_id: Number(categoryIdStr),
+          save_rule: saveRule,
+        },
+      });
+      setQueue((prev) => ({
+        ...prev,
+        merchant_groups: prev.merchant_groups.filter((g) => g.merchant_clean !== merchantClean),
+      }));
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : "Failed to apply category");
+    } finally {
+      setResolvingKey(null);
+    }
   };
 
   const handleAssetLink = async (txnId: number, assetId: number, approve: boolean) => {
@@ -296,6 +305,11 @@ export default function ImportsPage() {
               title="Merchant-Grouped Review Inbox"
               subtitle="Tag a recurring payee once to automatically update all past and future matches with zero extra LLM calls"
             >
+              {reviewError && (
+                <div className="mono mb-4 rounded-input border border-crit/40 bg-terminal-warm px-3.5 py-2.5 text-xs text-crit">
+                  {reviewError}
+                </div>
+              )}
               {queue.merchant_groups.length === 0 ? (
                 <EmptyState
                   title="Inbox zero"
@@ -350,10 +364,10 @@ export default function ImportsPage() {
                           <Button
                             size="sm"
                             variant="primary"
-                            disabled={!selected}
-                            onClick={() => void resolveMerchant(grp.merchant_clean)}
+                            disabled={!selected || resolvingKey === grp.merchant_clean}
+                            onClick={() => void resolveMerchant(grp.merchant_clean, selected)}
                           >
-                            Apply ({grp.count})
+                            {resolvingKey === grp.merchant_clean ? "Applying..." : `Apply (${grp.count})`}
                           </Button>
                         </div>
                       </div>

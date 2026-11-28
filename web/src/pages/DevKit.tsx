@@ -23,7 +23,7 @@ export default function DevKitPage() {
     <div className="mx-auto max-w-5xl space-y-8 p-6">
       <PageHeader
         eyebrow="Modal x Sandclock Design System"
-        title="Kosh Terminal Kit"
+        title="Mintline Terminal Kit"
         subtitle="Radix UI primitives styled exclusively with tokens.css"
       />
       <div className="grid gap-4 sm:grid-cols-3">

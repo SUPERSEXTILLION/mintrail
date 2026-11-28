@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import {
@@ -7,6 +7,7 @@ import {
   FIXTURE_IMPORTS,
   FIXTURE_REVIEW_QUEUE,
 } from "../dev/fixtures";
+import { api } from "../lib/api";
 import ImportsPage from "./Imports";
 
 vi.mock("../lib/api", () => ({
@@ -25,7 +26,7 @@ vi.mock("../app/session", () => ({
   }),
 }));
 
-it("renders upload form and merchant-grouped Needs Review queue", async () => {
+it("renders upload form and applies pre-suggested HIL review categories on click", async () => {
   render(
     <MemoryRouter>
       <ImportsPage />
@@ -37,4 +38,22 @@ it("renders upload form and merchant-grouped Needs Review queue", async () => {
   });
   expect(screen.getByText("Family Monthly Support")).toBeInTheDocument();
   expect(screen.getByText("Needs Review (3)")).toBeInTheDocument();
+
+  // Clicking Apply on Local Dairy Vendor (which already has suggested_category_id=2) must resolve immediately
+  fireEvent.click(screen.getByRole("button", { name: "Apply (18)" }));
+
+  await waitFor(() => {
+    expect(screen.queryByText("Local Dairy Vendor")).not.toBeInTheDocument();
+  });
+  expect(api).toHaveBeenCalledWith(
+    "/api/v1/review-queue/resolve",
+    expect.objectContaining({
+      method: "POST",
+      body: {
+        merchant_clean: "Local Dairy Vendor",
+        category_id: 2,
+        save_rule: true,
+      },
+    }),
+  );
 });

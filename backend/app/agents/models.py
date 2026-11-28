@@ -212,7 +212,7 @@ class GeminiClient:
         from google.genai import types
 
         prompt = (
-            "You are Kosh, a concise personal finance analyst. Answer strictly from the provided "
+            "You are Mintline, a concise personal finance analyst. Answer strictly from the provided "
             "aggregated metrics (all amounts are already formatted in major currency units). "
             "Do not invent numbers. Avoid em dashes.\n\n"
             f"Aggregated Financial Context:\n{json.dumps(context_summary, indent=2)}\n\n"

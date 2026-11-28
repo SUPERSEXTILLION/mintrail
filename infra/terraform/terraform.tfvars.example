@@ -1,7 +1,7 @@
 project_id          = "your-gcp-project-id"
 region              = "asia-south1"
 service_name        = "kosh-finance"
-app_name            = "Kosh"
+app_name            = "Mintline"
 image               = "asia-south1-docker.pkg.dev/your-gcp-project-id/kosh-finance/kosh:latest"
 public_base_url     = "https://kosh-finance-xxxxxxxxxx-el.a.run.app"
 allowed_emails      = "you@example.com"

@@ -16,7 +16,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Kosh"
+    app_name: str = "Mintline"
     app_env: str = "development"
     public_base_url: str = "http://localhost:8000"
     show_public_landing: bool = True

@@ -1,4 +1,4 @@
-# Kosh - Self-Hosted Multi-Agent Personal Finance & Wealth Console
+# Mintline - Self-Hosted Multi-Agent Personal Finance & Wealth Terminal
 
 An open-source, self-hostable personal expense tracker and unified net-worth dashboard powered by **FastAPI**, **LangGraph**, **Gemini 4** tiered models, **SQLite + Litestream (GCS)**, and a dark-first **React 19 + Vite + Radix UI** PWA.
 

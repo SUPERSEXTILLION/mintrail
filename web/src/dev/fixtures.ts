@@ -20,7 +20,7 @@ export function isFixtureMode(): boolean {
 }
 
 export const FIXTURE_AUTH_CONFIG: AuthConfig = {
-  app_name: "Kosh",
+  app_name: "Mintline",
   auth_mode: "google_oauth",
   show_public_landing: true,
   needs_setup: false,
