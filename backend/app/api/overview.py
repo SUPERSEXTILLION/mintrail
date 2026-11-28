@@ -1,0 +1,68 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.agents.advisor_graph import answer_financial_question
+from app.auth.deps import get_current_user, get_db, get_settings
+from app.core.config import Settings
+from app.models.tables import User
+from app.services.analytics import get_overview_analytics, resolve_date_range
+
+router = APIRouter(prefix="/api/v1", tags=["overview"])
+
+
+class AdvisorQuestion(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+    range: str | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+
+
+@router.get("/overview")
+def overview_endpoint(
+    range: str | None = Query(default=None),
+    date_from: date | None = Query(default=None, alias="from"),
+    date_to: date | None = Query(default=None, alias="to"),
+    account_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    start_d, end_d, label = resolve_date_range(
+        preset=range,
+        date_from=date_from,
+        date_to=date_to,
+        fy_start_month=user.fy_start_month,
+    )
+    return get_overview_analytics(
+        db,
+        user_id=user.id,
+        start_date=start_d,
+        end_date=end_d,
+        account_id=account_id,
+        label=label,
+    )
+
+
+@router.post("/advisor/ask")
+async def advisor_ask(
+    body: AdvisorQuestion,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    start_d, end_d, _label = resolve_date_range(
+        preset=body.range,
+        date_from=body.date_from,
+        date_to=body.date_to,
+        fy_start_month=user.fy_start_month,
+    )
+    return await answer_financial_question(
+        db=db,
+        settings=settings,
+        user=user,
+        question=body.question,
+        start_date=start_d,
+        end_date=end_d,
+    )

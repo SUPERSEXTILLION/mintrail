@@ -1,0 +1,248 @@
+import csv
+import io
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import BaseModel
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from app.auth.deps import get_current_user, get_db
+from app.core.money import format_minor
+from app.models.tables import Account, Category, RecurringSeries, Transaction, User
+from app.services.audit import record_audit
+
+router = APIRouter(prefix="/api/v1", tags=["transactions"])
+
+
+class TransactionPatch(BaseModel):
+    category_id: int | None = None
+    txn_type: str | None = None
+    merchant_clean: str | None = None
+    notes: str | None = None
+    needs_review: bool | None = None
+
+
+def _serialize_txn(t: Transaction, acct_map: dict[int, str], cat_map: dict[int, dict]) -> dict:
+    cat = cat_map.get(t.category_id or -1)
+    return {
+        "id": t.id,
+        "account_id": t.account_id,
+        "account_name": acct_map.get(t.account_id, ""),
+        "txn_date": t.txn_date.isoformat(),
+        "txn_time": t.txn_time,
+        "direction": t.direction,
+        "amount_minor": t.amount_minor,
+        "running_balance_minor": t.running_balance_minor,
+        "txn_type": t.txn_type,
+        "raw_narration": t.raw_narration,
+        "merchant_clean": t.merchant_clean,
+        "enrichment_title": t.enrichment_title,
+        "upi_remark": t.upi_remark,
+        "payment_channel": t.payment_channel,
+        "utr_ref": t.utr_ref,
+        "category_id": t.category_id,
+        "category_name": cat["name"] if cat else "Uncategorized",
+        "category_color": cat["color_token"] if cat else "med",
+        "categorized_by": t.categorized_by,
+        "confidence": t.confidence,
+        "needs_review": t.needs_review,
+        "transfer_group_id": t.transfer_group_id,
+        "linked_asset_account_id": t.linked_asset_account_id,
+        "notes": t.notes,
+    }
+
+
+@router.get("/transactions")
+def list_transactions(
+    date_from: date | None = Query(default=None, alias="from"),
+    date_to: date | None = Query(default=None, alias="to"),
+    account_id: int | None = Query(default=None),
+    category_id: int | None = Query(default=None),
+    txn_type: str | None = Query(default=None),
+    needs_review: bool | None = Query(default=None),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    query = db.query(Transaction).filter(Transaction.user_id == user.id)
+    if date_from:
+        query = query.filter(Transaction.txn_date >= date_from)
+    if date_to:
+        query = query.filter(Transaction.txn_date <= date_to)
+    if account_id is not None:
+        query = query.filter(Transaction.account_id == account_id)
+    if category_id is not None:
+        query = query.filter(Transaction.category_id == category_id)
+    if txn_type:
+        query = query.filter(Transaction.txn_type == txn_type)
+    if needs_review is not None:
+        query = query.filter(Transaction.needs_review.is_(needs_review))
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                Transaction.merchant_clean.ilike(like),
+                Transaction.raw_narration.ilike(like),
+                Transaction.upi_remark.ilike(like),
+                Transaction.enrichment_title.ilike(like),
+            )
+        )
+
+    total = query.count()
+    rows = (
+        query.order_by(Transaction.txn_date.desc(), Transaction.id.desc()).offset(offset).limit(limit).all()
+    )
+
+    acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    cat_map = {
+        c.id: {"name": c.name, "color_token": c.color_token}
+        for c in db.query(Category).filter(Category.user_id == user.id).all()
+    }
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "items": [_serialize_txn(r, acct_map, cat_map) for r in rows],
+    }
+
+
+@router.patch("/transactions/{txn_id}")
+def update_transaction(
+    txn_id: int,
+    body: TransactionPatch,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    txn = db.query(Transaction).filter(Transaction.id == txn_id, Transaction.user_id == user.id).one_or_none()
+    if txn is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    if body.category_id is not None:
+        txn.category_id = body.category_id
+        txn.categorized_by = "user"
+        txn.confidence = 1.0
+        txn.needs_review = False
+    if body.txn_type is not None:
+        txn.txn_type = body.txn_type
+    if body.merchant_clean is not None:
+        txn.merchant_clean = body.merchant_clean.strip()
+    if body.notes is not None:
+        txn.notes = body.notes
+    if body.needs_review is not None:
+        txn.needs_review = body.needs_review
+
+    record_audit(
+        db,
+        user_id=user.id,
+        action="transaction.update",
+        resource_type="transaction",
+        resource_id=str(txn.id),
+        meta={"category_id": txn.category_id, "txn_type": txn.txn_type},
+    )
+    db.commit()
+
+    acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    cat_map = {
+        c.id: {"name": c.name, "color_token": c.color_token}
+        for c in db.query(Category).filter(Category.user_id == user.id).all()
+    }
+    return _serialize_txn(txn, acct_map, cat_map)
+
+
+@router.get("/transactions/export.csv")
+def export_transactions_csv(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    rows = (
+        db.query(Transaction)
+        .filter(Transaction.user_id == user.id)
+        .order_by(Transaction.txn_date.desc(), Transaction.id.desc())
+        .all()
+    )
+    acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    cat_map = {c.id: c.name for c in db.query(Category).filter(Category.user_id == user.id).all()}
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "date",
+            "account",
+            "direction",
+            "amount",
+            "txn_type",
+            "merchant",
+            "enrichment_title",
+            "category",
+            "upi_remark",
+            "utr_ref",
+            "notes",
+        ]
+    )
+    for t in rows:
+        writer.writerow(
+            [
+                t.txn_date.isoformat(),
+                acct_map.get(t.account_id, ""),
+                t.direction,
+                format_minor(t.amount_minor),
+                t.txn_type,
+                t.merchant_clean,
+                t.enrichment_title or "",
+                cat_map.get(t.category_id or -1, "Uncategorized"),
+                t.upi_remark,
+                t.utr_ref or "",
+                t.notes,
+            ]
+        )
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="kosh-transactions.csv"'},
+    )
+
+
+@router.get("/recurring")
+def list_recurring(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    rows = (
+        db.query(RecurringSeries)
+        .filter(RecurringSeries.user_id == user.id)
+        .order_by(RecurringSeries.typical_amount_minor.desc())
+        .all()
+    )
+    cat_map = {c.id: c.name for c in db.query(Category).filter(Category.user_id == user.id).all()}
+    monthly_total = 0
+    items = []
+    for r in rows:
+        if r.status == "active" and r.direction == "debit":
+            if r.cadence == "monthly":
+                monthly_total += r.typical_amount_minor
+            elif r.cadence == "quarterly":
+                monthly_total += r.typical_amount_minor // 3
+            elif r.cadence == "yearly":
+                monthly_total += r.typical_amount_minor // 12
+        items.append(
+            {
+                "id": r.id,
+                "merchant_clean": r.merchant_clean,
+                "category_id": r.category_id,
+                "category_name": cat_map.get(r.category_id or -1, "Uncategorized"),
+                "direction": r.direction,
+                "cadence": r.cadence,
+                "typical_amount_minor": r.typical_amount_minor,
+                "last_amount_minor": r.last_amount_minor,
+                "occurrence_count": r.occurrence_count,
+                "last_seen_date": r.last_seen_date.isoformat(),
+                "next_expected_date": r.next_expected_date.isoformat() if r.next_expected_date else None,
+                "price_changed": r.price_changed,
+                "status": r.status,
+            }
+        )
+    return {"monthly_commitment_minor": monthly_total, "items": items}
