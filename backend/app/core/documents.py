@@ -44,8 +44,9 @@ def chunk_pdf_pages(
     pages_per_chunk: int = 4,
     dpi: int = 150,
     max_pages: int = 200,
+    owner_name: str | None = None,
 ) -> list[PdfChunk]:
-    """Decrypt PDF in RAM, mask page-1 PII, and render into page chunks for parallel Gemini Vision."""
+    """Decrypt PDF in RAM, mask PII across ALL pages, and render into page chunks for parallel Vision."""
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     try:
         if doc.is_encrypted and (not password or not doc.authenticate(password)):
@@ -65,11 +66,10 @@ def chunk_pdf_pages(
             texts: list[str] = []
             for p_idx in range(start, end):
                 page = doc.load_page(p_idx)
-                if p_idx == 0:
-                    redact_pdf_header_boxes(page)
+                redact_pdf_header_boxes(page, owner_name=owner_name)
                 pix = page.get_pixmap(matrix=matrix, alpha=False)
                 pngs.append(pix.tobytes("png"))
-                texts.append(redact_pii_text(page.get_text("text") or ""))
+                texts.append(redact_pii_text(page.get_text("text") or "", owner_name=owner_name))
                 page_nums.append(p_idx + 1)
 
             chunks.append(

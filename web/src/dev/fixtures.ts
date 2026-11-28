@@ -4,6 +4,7 @@ import type {
   AiCostsData,
   AuthConfig,
   CategoryItem,
+  FxRatesData,
   MerchantRuleItem,
   OverviewData,
   PlanOverviewData,
@@ -233,8 +234,10 @@ export const FIXTURE_SETTINGS: UserSettingsData = {
 };
 
 export const FIXTURE_AI_COSTS: AiCostsData = {
-  total_estimated_cost_usd: 0.1766,
+  total_estimated_cost_usd: 0.1908,
   import_count: 3,
+  chat_count: 12,
+  chat_cost_usd: 0.0142,
   by_model: {
     "gemini-4-argon": { input_tokens: 184300, output_tokens: 53600 },
     "gemini-4-hydrogen": { input_tokens: 14200, output_tokens: 4100 },
@@ -244,6 +247,23 @@ export const FIXTURE_AI_COSTS: AiCostsData = {
     { id: 3, file_name: "cred_fy25_26.pdf", rows_inserted: 612, estimated_cost_usd: 0.0588, created_at: "2026-03-31T18:20:00Z" },
     { id: 2, file_name: "sbi_fy25_26.pdf", rows_inserted: 295, estimated_cost_usd: 0.0721, created_at: "2026-03-31T18:14:00Z" },
     { id: 1, file_name: "kotak_fy25_26.pdf", rows_inserted: 604, estimated_cost_usd: 0.0457, created_at: "2026-03-31T18:10:00Z" },
+  ],
+};
+
+export const FIXTURE_FX_RATES: FxRatesData = {
+  base_currency: "INR",
+  supported_currencies: ["INR", "USD", "EUR", "GBP", "AED", "SGD", "CAD", "AUD", "JPY", "CHF"],
+  rates: [
+    { currency: "INR", rate_per_usd: "84.5000", rate_to_base: "1.0000", source: "default", updated_at: null },
+    { currency: "USD", rate_per_usd: "1.0000", rate_to_base: "84.5000", source: "default", updated_at: null },
+    { currency: "EUR", rate_per_usd: "0.9200", rate_to_base: "91.8478", source: "default", updated_at: null },
+    { currency: "GBP", rate_per_usd: "0.7900", rate_to_base: "106.9620", source: "default", updated_at: null },
+    { currency: "AED", rate_per_usd: "3.6725", rate_to_base: "23.0088", source: "default", updated_at: null },
+    { currency: "SGD", rate_per_usd: "1.3400", rate_to_base: "63.0597", source: "default", updated_at: null },
+    { currency: "CAD", rate_per_usd: "1.3900", rate_to_base: "60.7914", source: "default", updated_at: null },
+    { currency: "AUD", rate_per_usd: "1.5300", rate_to_base: "55.2288", source: "default", updated_at: null },
+    { currency: "JPY", rate_per_usd: "154.0000", rate_to_base: "0.5487", source: "default", updated_at: null },
+    { currency: "CHF", rate_per_usd: "0.8800", rate_to_base: "96.0227", source: "default", updated_at: null },
   ],
 };
 

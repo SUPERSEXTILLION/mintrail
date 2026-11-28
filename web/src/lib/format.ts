@@ -32,6 +32,19 @@ function groupIndian(intPart: string): string {
   return `${parts.join(",")},${lastThree}`;
 }
 
+export const SUPPORTED_CURRENCIES = [
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SGD",
+  "CAD",
+  "AUD",
+  "JPY",
+  "CHF",
+] as const;
+
 export function currencySymbol(currency = "INR"): string {
   switch (currency.toUpperCase()) {
     case "INR":
@@ -42,6 +55,14 @@ export function currencySymbol(currency = "INR"): string {
       return "€";
     case "GBP":
       return "£";
+    case "JPY":
+      return "¥";
+    case "SGD":
+      return "S$";
+    case "CAD":
+      return "C$";
+    case "AUD":
+      return "A$";
     default:
       return `${currency.toUpperCase()} `;
   }

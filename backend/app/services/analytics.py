@@ -1,11 +1,13 @@
 from collections import defaultdict
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.tables import Account, Category, RecurringSeries, Transaction
+from app.models.tables import Account, Category, RecurringSeries, Transaction, User
 from app.services.accounts import list_accounts_with_summary
+from app.services.fx import convert_minor, get_usd_rates
 
 
 def resolve_date_range(
@@ -76,6 +78,9 @@ def _compute_period_kpis(
     txns: list[Transaction],
     *,
     cash_withdrawal_as_expense: bool = False,
+    acct_currency_map: dict[int, str] | None = None,
+    base_currency: str = "INR",
+    usd_rates: dict[str, Decimal] | None = None,
 ) -> dict:
     inflow = 0
     gross_expense = 0
@@ -85,22 +90,32 @@ def _compute_period_kpis(
     cash_withdrawals = 0
 
     for t in txns:
+        amt = (
+            convert_minor(
+                t.amount_minor,
+                acct_currency_map.get(t.account_id, base_currency),
+                base_currency,
+                usd_rates,
+            )
+            if acct_currency_map is not None and usd_rates is not None
+            else t.amount_minor
+        )
         if _is_paired_internal_transfer(t):
-            transfers += t.amount_minor
+            transfers += amt
         elif _counts_as_inflow(t):
-            inflow += t.amount_minor
+            inflow += amt
         elif t.txn_type == "expense":
-            gross_expense += t.amount_minor
+            gross_expense += amt
         elif t.txn_type == "refund":
-            refunds += t.amount_minor
+            refunds += amt
         elif t.txn_type == "investment_flow":
-            investments += t.amount_minor
+            investments += amt
         elif t.txn_type == "transfer":
-            transfers += t.amount_minor
+            transfers += amt
         elif t.txn_type == "cash_withdrawal":
-            cash_withdrawals += t.amount_minor
+            cash_withdrawals += amt
             if cash_withdrawal_as_expense:
-                gross_expense += t.amount_minor
+                gross_expense += amt
 
     true_spend = max(0, gross_expense - refunds)
     net_savings = inflow - true_spend
@@ -152,13 +167,30 @@ def get_overview_analytics(
             q = q.filter(Transaction.account_id == account_id)
         return q.order_by(Transaction.txn_date.asc(), Transaction.id.asc()).all()
 
+    user = db.get(User, user_id)
+    base_cur = (user.default_currency if user else "INR") or "INR"
+    usd_rates, _ = get_usd_rates(db)
+    acct_currency_map = {a.id: a.currency for a in db.query(Account).filter(Account.user_id == user_id).all()}
+
     curr_txns = _query(start_date, end_date)
     prev_txns = _query(prev_start, prev_end)
 
-    curr_kpis = _compute_period_kpis(curr_txns, cash_withdrawal_as_expense=cash_withdrawal_as_expense)
-    prev_kpis = _compute_period_kpis(prev_txns, cash_withdrawal_as_expense=cash_withdrawal_as_expense)
+    curr_kpis = _compute_period_kpis(
+        curr_txns,
+        cash_withdrawal_as_expense=cash_withdrawal_as_expense,
+        acct_currency_map=acct_currency_map,
+        base_currency=base_cur,
+        usd_rates=usd_rates,
+    )
+    prev_kpis = _compute_period_kpis(
+        prev_txns,
+        cash_withdrawal_as_expense=cash_withdrawal_as_expense,
+        acct_currency_map=acct_currency_map,
+        base_currency=base_cur,
+        usd_rates=usd_rates,
+    )
 
-    acct_summary = list_accounts_with_summary(db, user_id=user_id)["summary"]
+    acct_summary = list_accounts_with_summary(db, user_id=user_id, base_currency=base_cur)["summary"]
     curr_kpis["net_worth_minor"] = acct_summary["net_worth_minor"]
     curr_kpis["total_assets_minor"] = acct_summary["total_assets_minor"]
     curr_kpis["total_liabilities_minor"] = acct_summary["total_liabilities_minor"]
@@ -178,11 +210,17 @@ def get_overview_analytics(
         b = _bucket_key(t.txn_date, bucket)
         if _is_paired_internal_transfer(t):
             continue
+        amt = convert_minor(
+            t.amount_minor,
+            acct_currency_map.get(t.account_id, base_cur),
+            base_cur,
+            usd_rates,
+        )
         if _counts_as_inflow(t):
-            trend_map[b]["inflow_minor"] += t.amount_minor
+            trend_map[b]["inflow_minor"] += amt
         elif t.txn_type == "expense" or (cash_withdrawal_as_expense and t.txn_type == "cash_withdrawal"):
-            trend_map[b]["outflow_minor"] += t.amount_minor
-            heatmap_map[t.txn_date.isoformat()] += t.amount_minor
+            trend_map[b]["outflow_minor"] += amt
+            heatmap_map[t.txn_date.isoformat()] += amt
 
             cat = cats.get(t.category_id) if t.category_id else None
             c_entry = cat_totals.setdefault(
@@ -195,7 +233,7 @@ def get_overview_analytics(
                     "count": 0,
                 },
             )
-            c_entry["amount_minor"] += t.amount_minor
+            c_entry["amount_minor"] += amt
             c_entry["count"] += 1
 
             m_name = t.enrichment_title or t.merchant_clean or "Unknown"
@@ -203,16 +241,16 @@ def get_overview_analytics(
                 m_name,
                 {"merchant": m_name, "amount_minor": 0, "count": 0, "category": c_entry["name"]},
             )
-            m_entry["amount_minor"] += t.amount_minor
+            m_entry["amount_minor"] += amt
             m_entry["count"] += 1
         elif t.txn_type == "refund":
-            trend_map[b]["outflow_minor"] = max(0, trend_map[b]["outflow_minor"] - t.amount_minor)
+            trend_map[b]["outflow_minor"] = max(0, trend_map[b]["outflow_minor"] - amt)
             if t.category_id in cat_totals:
                 cat_totals[t.category_id]["amount_minor"] = max(
-                    0, cat_totals[t.category_id]["amount_minor"] - t.amount_minor
+                    0, cat_totals[t.category_id]["amount_minor"] - amt
                 )
         elif t.txn_type == "investment_flow":
-            trend_map[b]["investment_minor"] += t.amount_minor
+            trend_map[b]["investment_minor"] += amt
 
     trend = [
         {

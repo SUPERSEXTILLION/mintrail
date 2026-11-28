@@ -3,9 +3,10 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.orm import Session
 
-from app.models.tables import Account, PortfolioValuation, Transaction
+from app.models.tables import Account, PortfolioValuation, Transaction, User
 from app.schemas.accounts import LIABILITY_KINDS, AccountCreate, AccountUpdate, ValuationCreate
 from app.services.audit import record_audit
+from app.services.fx import convert_minor, get_usd_rates
 
 
 def _compute_derived_balance(kind: str, metadata: dict, explicit_balance: int | None) -> int:
@@ -39,7 +40,13 @@ def _compute_derived_balance(kind: str, metadata: dict, explicit_balance: int | 
     return 0
 
 
-def serialize_account(acct: Account, *, pending_links: int = 0) -> dict:
+def serialize_account(
+    acct: Account,
+    *,
+    pending_links: int = 0,
+    converted_balance_minor: int | None = None,
+    base_currency: str | None = None,
+) -> dict:
     return {
         "id": acct.id,
         "name": acct.name,
@@ -49,6 +56,10 @@ def serialize_account(acct: Account, *, pending_links: int = 0) -> dict:
         "currency": acct.currency,
         "is_liability": acct.is_liability,
         "current_balance_minor": acct.current_balance_minor,
+        "converted_balance_minor": (
+            converted_balance_minor if converted_balance_minor is not None else acct.current_balance_minor
+        ),
+        "base_currency": base_currency or acct.currency,
         "balance_as_of": acct.balance_as_of.isoformat() if acct.balance_as_of else None,
         "metadata": acct.metadata_json or {},
         "is_archived": acct.is_archived,
@@ -56,7 +67,17 @@ def serialize_account(acct: Account, *, pending_links: int = 0) -> dict:
     }
 
 
-def list_accounts_with_summary(db: Session, *, user_id: int, include_archived: bool = False) -> dict:
+def list_accounts_with_summary(
+    db: Session,
+    *,
+    user_id: int,
+    include_archived: bool = False,
+    base_currency: str | None = None,
+) -> dict:
+    user = db.get(User, user_id)
+    base_cur = (base_currency or (user.default_currency if user else "INR") or "INR").strip().upper()
+    usd_rates, _ = get_usd_rates(db)
+
     q = db.query(Account).filter(Account.user_id == user_id)
     if not include_archived:
         q = q.filter(Account.is_archived.is_(False))
@@ -89,7 +110,7 @@ def list_accounts_with_summary(db: Session, *, user_id: int, include_archived: b
     }
     items = []
     for acct in accounts:
-        bal = acct.current_balance_minor
+        bal = convert_minor(acct.current_balance_minor, acct.currency, base_cur, usd_rates)
         if acct.is_liability:
             total_liabilities += bal
             by_group["liabilities_minor"] += bal
@@ -107,12 +128,20 @@ def list_accounts_with_summary(db: Session, *, user_id: int, include_archived: b
                 by_group["property_vehicle_minor"] += bal
             else:
                 by_group["offline_retirement_minor"] += bal
-        items.append(serialize_account(acct, pending_links=pending_counts.get(acct.id, 0)))
+        items.append(
+            serialize_account(
+                acct,
+                pending_links=pending_counts.get(acct.id, 0),
+                converted_balance_minor=bal,
+                base_currency=base_cur,
+            )
+        )
 
     debt_to_asset_pct = round((total_liabilities / total_assets) * 100.0, 1) if total_assets > 0 else 0.0
     return {
         "items": items,
         "summary": {
+            "base_currency": base_cur,
             "total_assets_minor": total_assets,
             "total_liabilities_minor": total_liabilities,
             "net_worth_minor": total_assets - total_liabilities,

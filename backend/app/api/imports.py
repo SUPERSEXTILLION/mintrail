@@ -332,9 +332,7 @@ def resolve_review_group(
     rule_id: int | None = None
     pattern = body.merchant_clean.strip()
     cat_obj = (
-        db.query(Category)
-        .filter(Category.id == body.category_id, Category.user_id == user.id)
-        .one_or_none()
+        db.query(Category).filter(Category.id == body.category_id, Category.user_id == user.id).one_or_none()
     )
     if cat_obj is None:
         raise HTTPException(status_code=404, detail="Category not found")

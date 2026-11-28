@@ -3,6 +3,7 @@ import {
   FIXTURE_AI_COSTS,
   FIXTURE_AUTH_CONFIG,
   FIXTURE_CATEGORIES,
+  FIXTURE_FX_RATES,
   FIXTURE_IMPORTS,
   FIXTURE_OVERVIEW,
   FIXTURE_PLAN,
@@ -46,6 +47,15 @@ function fixtureResponse(path: string, method: string, body?: unknown): unknown 
   if (clean === "/api/v1/recurring" && method === "GET") return FIXTURE_RECURRING;
   if (clean === "/api/v1/settings" && method === "GET") return FIXTURE_SETTINGS;
   if (clean === "/api/v1/settings/ai-costs" && method === "GET") return FIXTURE_AI_COSTS;
+  if (clean === "/api/v1/settings/fx-rates" || clean === "/api/v1/settings/fx-rates/refresh") {
+    return FIXTURE_FX_RATES;
+  }
+  if (clean === "/api/v1/rules/preview" && method === "POST") {
+    return {
+      matched_count: 2,
+      sample_merchants: FIXTURE_TRANSACTIONS.slice(0, 2).map((t) => t.merchant_clean),
+    };
+  }
   if (clean === "/api/v1/advisor/ask" && method === "POST") {
     return {
       answer:

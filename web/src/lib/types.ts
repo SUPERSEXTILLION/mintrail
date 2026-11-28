@@ -46,6 +46,8 @@ export type AccountItem = {
   currency: string;
   is_liability: boolean;
   current_balance_minor: number;
+  converted_balance_minor?: number;
+  base_currency?: string;
   balance_as_of: string | null;
   metadata: Record<string, unknown>;
   is_archived: boolean;
@@ -53,6 +55,7 @@ export type AccountItem = {
 };
 
 export type AccountsSummary = {
+  base_currency?: string;
   total_assets_minor: number;
   total_liabilities_minor: number;
   net_worth_minor: number;
@@ -279,6 +282,8 @@ export type UserSettingsData = {
 export type AiCostsData = {
   total_estimated_cost_usd: number;
   import_count: number;
+  chat_count?: number;
+  chat_cost_usd?: number;
   by_model: Record<string, { input_tokens: number; output_tokens: number }>;
   recent: {
     id: number;
@@ -287,6 +292,25 @@ export type AiCostsData = {
     estimated_cost_usd: number;
     created_at: string | null;
   }[];
+};
+
+export type FxRateItem = {
+  currency: string;
+  rate_per_usd: string;
+  rate_to_base: string;
+  source: string;
+  updated_at: string | null;
+};
+
+export type FxRatesData = {
+  base_currency: string;
+  supported_currencies: string[];
+  rates: FxRateItem[];
+};
+
+export type RulePreviewResult = {
+  matched_count: number;
+  sample_merchants: string[];
 };
 
 export type SankeyData = {

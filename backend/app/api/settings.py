@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,6 +12,7 @@ from app.core.config import Settings
 from app.core.dedup import build_dedup_key
 from app.models.tables import (
     Account,
+    AiUsageLog,
     Category,
     MerchantRule,
     PortfolioValuation,
@@ -20,6 +22,12 @@ from app.models.tables import (
     User,
 )
 from app.services.audit import record_audit
+from app.services.fx import (
+    SUPPORTED_CURRENCIES,
+    get_usd_rates,
+    refresh_live_fx_rates,
+    upsert_fx_rate,
+)
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
@@ -43,6 +51,11 @@ class SettingsUpdate(BaseModel):
     llm_provider: str | None = Field(default=None, max_length=32)
     llm_base_url: str | None = Field(default=None, max_length=256)
     models: dict[str, str] | None = None
+
+
+class FxRateOverride(BaseModel):
+    currency: str = Field(min_length=3, max_length=8)
+    rate_per_usd: float = Field(gt=0)
 
 
 class BackupRestorePayload(BaseModel):
@@ -142,16 +155,31 @@ def get_ai_costs(
         .limit(100)
         .all()
     )
-    total_usd = round(sum(i.estimated_cost_usd for i in imports), 6)
+    chat_logs = (
+        db.query(AiUsageLog)
+        .filter(AiUsageLog.user_id == user.id)
+        .order_by(AiUsageLog.created_at.desc())
+        .limit(200)
+        .all()
+    )
+    import_usd = sum(i.estimated_cost_usd for i in imports)
+    chat_usd = sum(c.estimated_cost_usd for c in chat_logs)
+    total_usd = round(import_usd + chat_usd, 6)
     by_model: dict[str, dict[str, int]] = {}
     for imp in imports:
         for mid, usage in (imp.token_usage_json or {}).items():
             entry = by_model.setdefault(mid, {"input_tokens": 0, "output_tokens": 0})
             entry["input_tokens"] += int(usage.get("input_tokens", 0))
             entry["output_tokens"] += int(usage.get("output_tokens", 0))
+    for log in chat_logs:
+        entry = by_model.setdefault(log.model_id, {"input_tokens": 0, "output_tokens": 0})
+        entry["input_tokens"] += int(log.input_tokens)
+        entry["output_tokens"] += int(log.output_tokens)
     return {
         "total_estimated_cost_usd": total_usd,
         "import_count": len(imports),
+        "chat_count": len(chat_logs),
+        "chat_cost_usd": round(chat_usd, 6),
         "by_model": by_model,
         "recent": [
             {
@@ -164,6 +192,82 @@ def get_ai_costs(
             for imp in imports[:20]
         ],
     }
+
+
+def _serialize_fx_payload(db: Session, base_currency: str) -> dict:
+    base_cur = (base_currency or "INR").strip().upper()
+    rates, meta = get_usd_rates(db)
+    base_per_usd = rates.get(base_cur, Decimal("1.0"))
+    items = []
+    for cur in SUPPORTED_CURRENCIES:
+        cur_per_usd = rates.get(cur, Decimal("1.0"))
+        # How many units of base_currency equal 1 unit of cur
+        rate_to_base = (base_per_usd / cur_per_usd) if cur_per_usd > 0 else Decimal("1.0")
+        info = meta.get(cur, {})
+        items.append(
+            {
+                "currency": cur,
+                "rate_per_usd": f"{cur_per_usd:.4f}",
+                "rate_to_base": f"{rate_to_base:.4f}",
+                "source": info.get("source", "default"),
+                "updated_at": info.get("updated_at"),
+            }
+        )
+    return {
+        "base_currency": base_cur,
+        "supported_currencies": list(SUPPORTED_CURRENCIES),
+        "rates": items,
+    }
+
+
+@router.get("/fx-rates")
+def get_fx_rates_route(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return _serialize_fx_payload(db, user.default_currency)
+
+
+@router.post("/fx-rates/refresh")
+async def refresh_fx_rates_route(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    try:
+        await refresh_live_fx_rates(db)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"FX refresh failed: {exc}") from exc
+    record_audit(
+        db,
+        user_id=user.id,
+        action="settings.fx_refresh",
+        resource_type="fx_rate",
+        resource_id="USD",
+    )
+    db.commit()
+    return _serialize_fx_payload(db, user.default_currency)
+
+
+@router.put("/fx-rates")
+def override_fx_rate_route(
+    body: FxRateOverride,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    code = body.currency.strip().upper()
+    if code not in SUPPORTED_CURRENCIES:
+        raise HTTPException(status_code=400, detail=f"Unsupported currency: {code}")
+    upsert_fx_rate(db, quote_currency=code, rate_per_usd=Decimal(str(body.rate_per_usd)), source="manual")
+    record_audit(
+        db,
+        user_id=user.id,
+        action="settings.fx_override",
+        resource_type="fx_rate",
+        resource_id=code,
+        meta={"rate_per_usd": body.rate_per_usd},
+    )
+    db.commit()
+    return _serialize_fx_payload(db, user.default_currency)
 
 
 @router.get("/backup.json")

@@ -17,6 +17,7 @@ from app.services.analytics import (
     _is_paired_internal_transfer,
     resolve_date_range,
 )
+from app.services.fx import convert_minor, get_usd_rates
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 
@@ -64,9 +65,12 @@ def get_reports_summary(
     include_cash = bool(user.cash_withdrawal_as_expense)
 
     # 1. Income sources, expense categories + sub-merchants, debt repayments, and monthly Money In / Out
-    acct_data = list_accounts_with_summary(db, user_id=user.id)
+    base_cur = (user.default_currency or "INR").strip().upper()
+    usd_rates, _ = get_usd_rates(db)
+    acct_data = list_accounts_with_summary(db, user_id=user.id, base_currency=base_cur)
     summary = acct_data["summary"]
     liab_ids = {a["id"] for a in acct_data["items"] if a["is_liability"]}
+    acct_currency_map = {a["id"]: a["currency"] for a in acct_data["items"]}
 
     inflow_by_source: dict[str, int] = defaultdict(int)
     expense_by_cat: dict[str, dict] = {}
@@ -82,6 +86,12 @@ def get_reports_summary(
 
     for t in txns:
         ym = t.txn_date.strftime("%Y-%m")
+        amt = convert_minor(
+            t.amount_minor,
+            acct_currency_map.get(t.account_id, base_cur),
+            base_cur,
+            usd_rates,
+        )
         cat = cats.get(t.category_id) if t.category_id else None
         cat_lower = (cat.name if cat else "").lower()
         # Track monthly debt/EMI paydown even on paired transfers to liability accounts
@@ -94,38 +104,36 @@ def get_reports_summary(
             or t.direction == "credit"
             and t.account_id in liab_ids
         ):
-            monthly_map[ym]["debt_repaid_minor"] += t.amount_minor
+            monthly_map[ym]["debt_repaid_minor"] += amt
 
         if _is_paired_internal_transfer(t):
             continue
         if _counts_as_inflow(t):
-            total_inflow += t.amount_minor
-            monthly_map[ym]["inflow_minor"] += t.amount_minor
+            total_inflow += amt
+            monthly_map[ym]["inflow_minor"] += amt
             src_name = cat.name if cat else "Uncategorized Inflow"
-            inflow_by_source[src_name] += t.amount_minor
+            inflow_by_source[src_name] += amt
         elif t.txn_type == "expense" or (include_cash and t.txn_type == "cash_withdrawal"):
-            gross_expense += t.amount_minor
-            monthly_map[ym]["outflow_minor"] += t.amount_minor
+            gross_expense += amt
+            monthly_map[ym]["outflow_minor"] += amt
             c_name = cat.name if cat else "Uncategorized"
             c_color = cat.color_token if cat else "med"
             entry = expense_by_cat.setdefault(
                 c_name, {"name": c_name, "color_token": c_color, "amount_minor": 0, "count": 0}
             )
-            entry["amount_minor"] += t.amount_minor
+            entry["amount_minor"] += amt
             entry["count"] += 1
             m_name = (t.enrichment_title or t.merchant_clean or "Other").strip()[:36]
-            merchants_by_cat[c_name][m_name] += t.amount_minor
+            merchants_by_cat[c_name][m_name] += amt
         elif t.txn_type == "refund":
-            total_refunds += t.amount_minor
-            monthly_map[ym]["outflow_minor"] = max(0, monthly_map[ym]["outflow_minor"] - t.amount_minor)
+            total_refunds += amt
+            monthly_map[ym]["outflow_minor"] = max(0, monthly_map[ym]["outflow_minor"] - amt)
             c_name = cat.name if cat else "Uncategorized"
             if c_name in expense_by_cat:
-                expense_by_cat[c_name]["amount_minor"] = max(
-                    0, expense_by_cat[c_name]["amount_minor"] - t.amount_minor
-                )
+                expense_by_cat[c_name]["amount_minor"] = max(0, expense_by_cat[c_name]["amount_minor"] - amt)
         elif t.txn_type == "investment_flow":
-            total_investments += t.amount_minor
-            monthly_map[ym]["investment_minor"] += t.amount_minor
+            total_investments += amt
+            monthly_map[ym]["investment_minor"] += amt
 
     true_spend = max(0, gross_expense - total_refunds)
     net_savings = total_inflow - true_spend
@@ -237,7 +245,12 @@ def get_reports_summary(
         if val_rows:
             val_by_month: dict[str, dict[int, int]] = defaultdict(dict)
             for v in val_rows:
-                val_by_month[v.as_of_date.strftime("%Y-%m")][v.account_id] = v.value_minor
+                val_by_month[v.as_of_date.strftime("%Y-%m")][v.account_id] = convert_minor(
+                    v.value_minor,
+                    acct_currency_map.get(v.account_id, base_cur),
+                    base_cur,
+                    usd_rates,
+                )
             total_accts = max(1, len(acct_data["items"]))
             for pt in net_worth_series:
                 snaps = val_by_month.get(pt["month"])
@@ -319,8 +332,8 @@ def export_financial_statement_csv(
             w.writerow(
                 [
                     "  Asset",
-                    neutralize_csv_cell(f"{a['name']} ({a['kind']})"),
-                    format_minor(a["current_balance_minor"]),
+                    neutralize_csv_cell(f"{a['name']} ({a['kind']}, {a['currency']})"),
+                    format_minor(a.get("converted_balance_minor", a["current_balance_minor"])),
                 ]
             )
         w.writerow(
@@ -330,8 +343,8 @@ def export_financial_statement_csv(
             w.writerow(
                 [
                     "  Liability",
-                    neutralize_csv_cell(f"{a['name']} ({a['kind']})"),
-                    format_minor(a["current_balance_minor"]),
+                    neutralize_csv_cell(f"{a['name']} ({a['kind']}, {a['currency']})"),
+                    format_minor(a.get("converted_balance_minor", a["current_balance_minor"])),
                 ]
             )
         w.writerow(["BALANCE SHEET", "Net Worth", format_minor(bs["summary"]["net_worth_minor"])])

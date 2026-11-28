@@ -362,17 +362,11 @@ class LLMGateway:
             "groq",
             "deepseek",
         }:
-            base_url = (
-                ov_base
-                or self.settings.llm_base_url.strip()
-                or _DEFAULT_COMPAT_URLS.get(provider, "")
-            )
+            base_url = ov_base or self.settings.llm_base_url.strip() or _DEFAULT_COMPAT_URLS.get(provider, "")
             if not base_url:
                 raise RuntimeError(f"LLM_BASE_URL is required for provider '{provider}'")
             api_key = (
-                self.settings.llm_api_key.strip()
-                or self.settings.openai_api_key.strip()
-                or "not-required"
+                self.settings.llm_api_key.strip() or self.settings.openai_api_key.strip() or "not-required"
             )
             llm = init_chat_model(
                 model_name,

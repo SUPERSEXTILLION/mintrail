@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.agents.models import LLMGateway, estimate_cost_usd, resolve_model_tiers
 from app.core.config import Settings
 from app.core.money import format_inr
-from app.models.tables import Account, Category, RecurringSeries, Transaction, User
+from app.models.tables import Account, AiUsageLog, Category, RecurringSeries, Transaction, User
 from app.services.accounts import list_accounts_with_summary
 from app.services.analytics import (
     _counts_as_inflow,
@@ -583,7 +583,21 @@ async def answer_financial_question(
         tools=tools,
         history=history,
     )
-    cost = estimate_cost_usd(chat_model, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
+    in_tok = int(usage.get("input_tokens", 0))
+    out_tok = int(usage.get("output_tokens", 0))
+    cost = estimate_cost_usd(chat_model, in_tok, out_tok)
+    if in_tok > 0 or out_tok > 0:
+        db.add(
+            AiUsageLog(
+                user_id=user.id,
+                source="advisor_chat",
+                model_id=chat_model,
+                input_tokens=in_tok,
+                output_tokens=out_tok,
+                estimated_cost_usd=cost,
+            )
+        )
+        db.commit()
     return {
         "answer": answer,
         "model": chat_model,
@@ -675,7 +689,7 @@ async def stream_advisor_agui(
         nonlocal text_started
         try:
             if hasattr(gateway, "stream_advisor_answer"):
-                answer, _usage = await gateway.stream_advisor_answer(
+                answer, usage = await gateway.stream_advisor_answer(
                     question=question,
                     context_summary=context,
                     model_id=chat_model,
@@ -686,7 +700,7 @@ async def stream_advisor_agui(
                 if not text_started and answer:
                     _on_token(answer)
             else:
-                answer, _usage = await gateway.generate_advisor_answer(
+                answer, usage = await gateway.generate_advisor_answer(
                     question=question,
                     context_summary=context,
                     model_id=chat_model,
@@ -694,6 +708,22 @@ async def stream_advisor_agui(
                     history=history,
                 )
                 _on_token(answer)
+
+            in_tok = int((usage or {}).get("input_tokens", 0))
+            out_tok = int((usage or {}).get("output_tokens", 0))
+            if in_tok > 0 or out_tok > 0:
+                with Session(engine) as log_db:
+                    log_db.add(
+                        AiUsageLog(
+                            user_id=user.id,
+                            source="advisor_chat",
+                            model_id=chat_model,
+                            input_tokens=in_tok,
+                            output_tokens=out_tok,
+                            estimated_cost_usd=estimate_cost_usd(chat_model, in_tok, out_tok),
+                        )
+                    )
+                    log_db.commit()
 
             # Yield once so any cross-thread call_soon_threadsafe emissions flush before terminal frames
             await asyncio.sleep(0)

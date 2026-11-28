@@ -10,6 +10,7 @@ from app.models.tables import Account, Budget, Category, FinancialGoal, Transact
 from app.services.accounts import list_accounts_with_summary
 from app.services.analytics import _counts_as_inflow, _is_paired_internal_transfer
 from app.services.audit import record_audit
+from app.services.fx import convert_minor, get_usd_rates
 
 router = APIRouter(prefix="/api/v1/plan", tags=["plan"])
 
@@ -71,6 +72,13 @@ def get_plan_overview(
 
     cats = {c.id: c for c in db.query(Category).filter(Category.user_id == user.id).all()}
     accts = {a.id: a for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    base_cur = (user.default_currency or "INR").strip().upper()
+    usd_rates, _ = get_usd_rates(db)
+
+    def _to_base(amount_minor: int, account_id: int | None) -> int:
+        acct = accts.get(account_id) if account_id else None
+        cur = acct.currency if acct else base_cur
+        return convert_minor(amount_minor, cur, base_cur, usd_rates)
 
     # Live spend by category in the selected month
     month_txns = (
@@ -87,10 +95,11 @@ def get_plan_overview(
     for t in month_txns:
         if _is_paired_internal_transfer(t) or t.category_id is None:
             continue
+        amt = _to_base(t.amount_minor, t.account_id)
         if t.txn_type == "expense" or (include_cash and t.txn_type == "cash_withdrawal"):
-            spent_by_cat[t.category_id] = spent_by_cat.get(t.category_id, 0) + t.amount_minor
+            spent_by_cat[t.category_id] = spent_by_cat.get(t.category_id, 0) + amt
         elif t.txn_type == "refund":
-            spent_by_cat[t.category_id] = max(0, spent_by_cat.get(t.category_id, 0) - t.amount_minor)
+            spent_by_cat[t.category_id] = max(0, spent_by_cat.get(t.category_id, 0) - amt)
 
     budgets = db.query(Budget).filter(Budget.user_id == user.id).order_by(Budget.id.asc()).all()
     budget_items = []
@@ -133,7 +142,11 @@ def get_plan_overview(
     goal_items = []
     for g in goals:
         linked = accts.get(g.linked_account_id) if g.linked_account_id else None
-        curr = linked.current_balance_minor if linked is not None else g.current_minor
+        curr = (
+            convert_minor(linked.current_balance_minor, linked.currency, base_cur, usd_rates)
+            if linked is not None
+            else g.current_minor
+        )
         pct = min(100.0, round((curr / g.target_minor) * 100.0, 1)) if g.target_minor > 0 else 0.0
         remaining = max(0, g.target_minor - curr)
         months_rem: int | None = None
@@ -176,12 +189,13 @@ def get_plan_overview(
     for t in recent_txns:
         if _is_paired_internal_transfer(t):
             continue
+        amt = _to_base(t.amount_minor, t.account_id)
         if _counts_as_inflow(t):
-            inflow_6m += t.amount_minor
+            inflow_6m += amt
         elif t.txn_type == "expense" or (include_cash and t.txn_type == "cash_withdrawal"):
-            spend_6m += t.amount_minor
+            spend_6m += amt
         elif t.txn_type == "refund":
-            spend_6m = max(0, spend_6m - t.amount_minor)
+            spend_6m = max(0, spend_6m - amt)
 
     avg_monthly_inflow = inflow_6m // denom_months
     avg_monthly_spend = spend_6m // denom_months

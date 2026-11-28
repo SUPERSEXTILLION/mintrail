@@ -41,6 +41,7 @@ class IngestionDependencies:
 class IngestionState(TypedDict, total=False):
     import_id: int
     user_id: int
+    owner_name: str | None
     account_id: int | None
     source_role: str
     file_name: str
@@ -153,6 +154,7 @@ def build_ingestion_graph(
                 password=state.get("pdf_password"),
                 pages_per_chunk=4,
                 max_pages=deps.settings.max_pdf_pages,
+                owner_name=state.get("owner_name"),
             )
             return {"chunks": chunks, "chunk_outputs": {}, "retry_count": 0, "warnings": []}
         return {"chunks": [], "chunk_outputs": {}, "retry_count": 0, "warnings": []}
@@ -204,9 +206,7 @@ def build_ingestion_graph(
                 max_rows=deps.settings.max_tabular_rows,
             )
             col_map = _heuristic_map_columns(headers)
-            has_amt_col = any(
-                col_map[k] is not None for k in ("debit_col", "credit_col", "amount_col")
-            )
+            has_amt_col = any(col_map[k] is not None for k in ("debit_col", "credit_col", "amount_col"))
             if (col_map["date_col"] is None or not has_amt_col) and _ai_ready_for(models["fast"]):
                 try:
                     mapped, usage = await gateway.map_spreadsheet_columns(
@@ -237,7 +237,10 @@ def build_ingestion_graph(
                 dt = _parse_iso_date(_cell(row, col_map["date_col"]))
                 if dt is None:
                     continue
-                nar = redact_pii_text(_cell(row, col_map["narration_col"]))
+                nar = redact_pii_text(
+                    _cell(row, col_map["narration_col"]),
+                    owner_name=state.get("owner_name"),
+                )
                 dr_raw = _cell(row, col_map["debit_col"])
                 cr_raw = _cell(row, col_map["credit_col"])
                 amt_raw = _cell(row, col_map["amount_col"])
@@ -280,7 +283,10 @@ def build_ingestion_graph(
             )
         else:
             # TXT statement -> send scrubbed plain text via LLMGateway text extraction
-            scrubbed = redact_pii_text(state["file_bytes"].decode("utf-8", errors="replace"))
+            scrubbed = redact_pii_text(
+                state["file_bytes"].decode("utf-8", errors="replace"),
+                owner_name=state.get("owner_name"),
+            )
             if hasattr(gateway, "extract_text_statement"):
                 out, usage = await gateway.extract_text_statement(
                     text_content=scrubbed,
@@ -689,6 +695,7 @@ async def run_statement_ingestion(
 
     with deps.session_factory() as db:
         user = db.get(User, user_id)
+        owner_name = user.display_name if user else None
         user_overrides = dict(user.model_overrides_json or {}) if user else None
         models = resolve_model_tiers(deps.settings, user_overrides)
         if existing_import_id is None:
@@ -722,6 +729,7 @@ async def run_statement_ingestion(
             {
                 "import_id": import_id,
                 "user_id": user_id,
+                "owner_name": owner_name,
                 "account_id": account_id,
                 "source_role": source_role,
                 "file_name": file_name,

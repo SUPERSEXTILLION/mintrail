@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Plus, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Plus, RotateCcw, Split, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSession } from "../app/session";
 import {
@@ -68,6 +68,27 @@ export default function TransactionsPage() {
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatKind, setNewCatKind] = useState<"expense" | "income" | "transfer" | "investment">("expense");
+
+  // Quick-Add Transaction sheet
+  const [addOpen, setAddOpen] = useState(false);
+  const [addAccountId, setAddAccountId] = useState("");
+  const [addDate, setAddDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [addDirection, setAddDirection] = useState<"debit" | "credit">("debit");
+  const [addAmount, setAddAmount] = useState("");
+  const [addMerchant, setAddMerchant] = useState("");
+  const [addType, setAddType] = useState<TransactionItem["txn_type"]>("expense");
+  const [addCategoryId, setAddCategoryId] = useState("");
+  const [addNotes, setAddNotes] = useState("");
+  const [addSaving, setAddSaving] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  // Split Transaction sheet
+  const [splitTxn, setSplitTxn] = useState<TransactionItem | null>(null);
+  const [splitParts, setSplitParts] = useState<
+    { amount: string; category_id: string; merchant_clean: string; notes: string }[]
+  >([]);
+  const [splitSaving, setSplitSaving] = useState(false);
+  const [splitError, setSplitError] = useState<string | null>(null);
 
   const currency = me?.default_currency || "INR";
 
@@ -203,6 +224,117 @@ export default function TransactionsPage() {
     await loadMeta();
   };
 
+  const openQuickAdd = () => {
+    setAddError(null);
+    setAddAccountId(accounts[0] ? String(accounts[0].id) : "");
+    setAddDate(new Date().toISOString().slice(0, 10));
+    setAddDirection("debit");
+    setAddAmount("");
+    setAddMerchant("");
+    setAddType("expense");
+    setAddCategoryId("");
+    setAddNotes("");
+    setAddOpen(true);
+  };
+
+  const submitQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddError(null);
+    const amtMinor = Math.round(Number(addAmount) * 100);
+    if (!addAccountId || !Number.isFinite(amtMinor) || amtMinor <= 0 || !addMerchant.trim()) {
+      setAddError("Select an account, enter a positive amount, and provide a merchant name.");
+      return;
+    }
+    setAddSaving(true);
+    try {
+      await api("/api/v1/transactions", {
+        method: "POST",
+        body: {
+          account_id: Number(addAccountId),
+          txn_date: addDate.trim(),
+          direction: addDirection,
+          amount_minor: amtMinor,
+          txn_type: addType,
+          merchant_clean: addMerchant.trim(),
+          category_id: addCategoryId ? Number(addCategoryId) : null,
+          notes: addNotes.trim(),
+        },
+      });
+      setAddOpen(false);
+      setOffset(0);
+      await loadTransactions();
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Failed to add transaction");
+    } finally {
+      setAddSaving(false);
+    }
+  };
+
+  const openSplit = (txn: TransactionItem) => {
+    const half = Math.floor(txn.amount_minor / 2);
+    const rest = txn.amount_minor - half;
+    setSplitTxn(txn);
+    setSplitError(null);
+    setSplitParts([
+      {
+        amount: (half / 100).toFixed(2),
+        category_id: txn.category_id ? String(txn.category_id) : "",
+        merchant_clean: txn.merchant_clean,
+        notes: "",
+      },
+      {
+        amount: (rest / 100).toFixed(2),
+        category_id: "",
+        merchant_clean: txn.merchant_clean,
+        notes: "",
+      },
+    ]);
+  };
+
+  const splitSumMinor = splitParts.reduce((acc, p) => {
+    const v = Math.round(Number(p.amount) * 100);
+    return acc + (Number.isFinite(v) && v > 0 ? v : 0);
+  }, 0);
+  const splitRemainingMinor = (splitTxn?.amount_minor ?? 0) - splitSumMinor;
+
+  const submitSplit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!splitTxn) return;
+    setSplitError(null);
+    if (splitRemainingMinor !== 0) {
+      setSplitError("Split amounts must add up to the exact original transaction amount.");
+      return;
+    }
+    const payloadSplits = splitParts.map((p) => ({
+      amount_minor: Math.round(Number(p.amount) * 100),
+      category_id: p.category_id ? Number(p.category_id) : null,
+      merchant_clean: p.merchant_clean.trim() || splitTxn.merchant_clean,
+      notes: p.notes.trim(),
+    }));
+    if (payloadSplits.some((p) => !Number.isFinite(p.amount_minor) || p.amount_minor <= 0)) {
+      setSplitError("Every split line must have an amount greater than 0.");
+      return;
+    }
+    setSplitSaving(true);
+    try {
+      await api(`/api/v1/transactions/${splitTxn.id}/split`, {
+        method: "POST",
+        body: { splits: payloadSplits },
+      });
+      setSplitTxn(null);
+      await loadTransactions();
+    } catch (err) {
+      setSplitError(err instanceof Error ? err.message : "Failed to split transaction");
+    } finally {
+      setSplitSaving(false);
+    }
+  };
+
+  const deleteTransaction = async (txnId: number) => {
+    await api(`/api/v1/transactions/${txnId}`, { method: "DELETE" });
+    await loadTransactions();
+  };
+
   const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
   const accountFilterOptions = [
     { value: "all", label: "All accounts" },
@@ -222,6 +354,10 @@ export default function TransactionsPage() {
         subtitle="Filter by direction, account, category, type, or date range with recent activity on top"
         actions={
           <>
+            <Button variant="accent" size="sm" onClick={openQuickAdd}>
+              <Plus className="size-3.5" />
+              <span>Add Transaction</span>
+            </Button>
             <Button variant="engraved" size="sm" onClick={() => setCatModalOpen(true)}>
               <Plus className="size-3.5" />
               <span>New Category</span>
@@ -452,7 +588,7 @@ export default function TransactionsPage() {
                     <th className="py-3 pr-3 font-medium">Merchant &amp; Narration</th>
                     <th className="py-3 pr-3 font-medium">Account</th>
                     <th className="py-3 pr-3 font-medium">Category</th>
-                    <th className="py-3 text-right font-medium">
+                    <th className="py-3 pr-3 text-right font-medium">
                       <button
                         type="button"
                         onClick={() => toggleHeaderSort("amount")}
@@ -468,6 +604,7 @@ export default function TransactionsPage() {
                         )}
                       </button>
                     </th>
+                    <th className="py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -509,12 +646,36 @@ export default function TransactionsPage() {
                         </div>
                       </td>
                       <td
-                        className={`mono py-3.5 text-right text-[13px] font-medium whitespace-nowrap ${
+                        className={`mono py-3.5 pr-3 text-right text-[13px] font-medium whitespace-nowrap ${
                           t.direction === "credit" ? "text-signal" : "text-crit"
                         }`}
                       >
                         {t.direction === "credit" ? "+" : "-"}
                         {formatMoney(t.amount_minor, currency)}
+                      </td>
+                      <td className="py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Split ${t.merchant_clean}`}
+                            title="Split transaction across categories"
+                            onClick={() => openSplit(t)}
+                          >
+                            <Split className="size-3.5 text-t2" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Delete ${t.merchant_clean}`}
+                            title="Delete transaction"
+                            onClick={() => void deleteTransaction(t.id)}
+                          >
+                            <Trash2 className="size-3.5 text-crit" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -589,6 +750,241 @@ export default function TransactionsPage() {
             </Button>
           </div>
         </form>
+      </Sheet>
+
+      {/* Quick-Add Manual Transaction Sheet */}
+      <Sheet
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        eyebrow="Manual Bookkeeping"
+        title="Add Transaction"
+        description="Log a cash expense, receipt, transfer, or income entry directly into your ledger"
+      >
+        <form onSubmit={submitQuickAdd} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Account">
+              <Select
+                ariaLabel="Transaction account"
+                value={addAccountId}
+                onValueChange={setAddAccountId}
+                options={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
+                placeholder="Select account"
+              />
+            </Field>
+            <Field label="Date (YYYY-MM-DD)">
+              <TextInput
+                className="mono"
+                value={addDate}
+                onChange={(e) => setAddDate(e.target.value)}
+                placeholder="2026-03-31"
+                required
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Direction">
+              <SegmentedControl
+                label="Transaction direction"
+                value={addDirection}
+                onChange={(v) => {
+                  setAddDirection(v);
+                  setAddType(v === "credit" ? "income" : "expense");
+                }}
+                options={[
+                  ["debit", "Debit"],
+                  ["credit", "Credit"],
+                ]}
+              />
+            </Field>
+            <Field label={`Amount (${currency})`}>
+              <TextInput
+                type="number"
+                step="0.01"
+                value={addAmount}
+                onChange={(e) => setAddAmount(e.target.value)}
+                placeholder="450.00"
+                required
+              />
+            </Field>
+          </div>
+
+          <Field label="Merchant / Payee">
+            <TextInput
+              value={addMerchant}
+              onChange={(e) => setAddMerchant(e.target.value)}
+              placeholder="e.g., Local Grocery Store, Cash Auto, Freelance Client"
+              required
+            />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Type">
+              <Select
+                ariaLabel="Manual transaction type"
+                value={addType}
+                onValueChange={(v) => setAddType(v as TransactionItem["txn_type"])}
+                options={[
+                  { value: "expense", label: "Expense" },
+                  { value: "income", label: "Income" },
+                  { value: "investment_flow", label: "Investment" },
+                  { value: "transfer", label: "Transfer" },
+                  { value: "refund", label: "Refund" },
+                  { value: "cash_withdrawal", label: "ATM Cash" },
+                ]}
+              />
+            </Field>
+            <Field label="Category">
+              <Select
+                ariaLabel="Manual transaction category"
+                value={addCategoryId}
+                onValueChange={setAddCategoryId}
+                options={catOptions}
+                placeholder="Uncategorized"
+              />
+            </Field>
+          </div>
+
+          <Field label="Notes (Optional)">
+            <TextInput
+              value={addNotes}
+              onChange={(e) => setAddNotes(e.target.value)}
+              placeholder="Receipt reference or memo"
+            />
+          </Field>
+
+          {addError && <p className="text-xs text-crit">{addError}</p>}
+
+          <div className="flex justify-end gap-2.5 border-t border-divider pt-4">
+            <Button type="button" variant="ghost" onClick={() => setAddOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={addSaving}>
+              {addSaving ? "Saving..." : "Save Transaction"}
+            </Button>
+          </div>
+        </form>
+      </Sheet>
+
+      {/* Split Transaction Sheet */}
+      <Sheet
+        open={splitTxn !== null}
+        onOpenChange={(open) => {
+          if (!open) setSplitTxn(null);
+        }}
+        eyebrow="Split Transaction"
+        title={splitTxn ? `Split ${splitTxn.merchant_clean}` : "Split Transaction"}
+        description={
+          splitTxn
+            ? `${splitTxn.txn_date} · Original amount ${formatMoney(splitTxn.amount_minor, currency)}`
+            : ""
+        }
+      >
+        {splitTxn && (
+          <form onSubmit={submitSplit} className="space-y-4">
+            <div className="mono flex items-center justify-between rounded-input border border-line bg-abyss px-3.5 py-2.5 text-xs">
+              <span className="text-ash">Remaining to allocate</span>
+              <span className={splitRemainingMinor === 0 ? "font-medium text-signal" : "font-medium text-crit"}>
+                {formatMoney(splitRemainingMinor, currency)}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {splitParts.map((part, idx) => (
+                <div key={idx} className="space-y-2.5 rounded-card border border-line bg-abyss p-3.5">
+                  <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.06em] text-ash">
+                    <span>Split #{idx + 1}</span>
+                    {splitParts.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => setSplitParts((prev) => prev.filter((_, i) => i !== idx))}
+                        className="cursor-pointer text-crit hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Field label={`Amount (${currency})`}>
+                      <TextInput
+                        type="number"
+                        step="0.01"
+                        value={part.amount}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSplitParts((prev) =>
+                            prev.map((row, i) => (i === idx ? { ...row, amount: val } : row)),
+                          );
+                        }}
+                        required
+                      />
+                    </Field>
+                    <Field label="Category">
+                      <Select
+                        ariaLabel={`Split ${idx + 1} category`}
+                        value={part.category_id}
+                        onValueChange={(v) =>
+                          setSplitParts((prev) =>
+                            prev.map((row, i) => (i === idx ? { ...row, category_id: v } : row)),
+                          )
+                        }
+                        options={catOptions}
+                        placeholder="Uncategorized"
+                      />
+                    </Field>
+                  </div>
+                  <Field label="Label / Merchant">
+                    <TextInput
+                      value={part.merchant_clean}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSplitParts((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, merchant_clean: val } : row)),
+                        );
+                      }}
+                      placeholder="e.g., Groceries portion"
+                    />
+                  </Field>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="engraved"
+              onClick={() =>
+                setSplitParts((prev) => [
+                  ...prev,
+                  {
+                    amount: splitRemainingMinor > 0 ? (splitRemainingMinor / 100).toFixed(2) : "",
+                    category_id: "",
+                    merchant_clean: splitTxn.merchant_clean,
+                    notes: "",
+                  },
+                ])
+              }
+            >
+              <Plus className="size-3.5" />
+              <span>Add Split Line</span>
+            </Button>
+
+            {splitError && <p className="text-xs text-crit">{splitError}</p>}
+
+            <div className="flex justify-end gap-2.5 border-t border-divider pt-4">
+              <Button type="button" variant="ghost" onClick={() => setSplitTxn(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={splitSaving || splitRemainingMinor !== 0}
+              >
+                {splitSaving ? "Splitting..." : "Apply Split"}
+              </Button>
+            </div>
+          </form>
+        )}
       </Sheet>
     </div>
   );

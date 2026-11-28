@@ -118,7 +118,7 @@ def test_cross_user_fk_idor_and_csv_sanitization_and_cash_withdrawal_toggle(tmp_
                 direction="debit",
                 amount_minor=50000,
                 txn_type="expense",
-                merchant_clean="=HYPERLINK(\"http://evil\",\"click\")",
+                merchant_clean='=HYPERLINK("http://evil","click")',
                 needs_review=True,
             )
             atm_txn = Transaction(

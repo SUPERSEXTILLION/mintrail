@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, get_db
 from app.core.security import validate_regex_pattern
-from app.models.tables import Account, Category, MerchantRule, User
+from app.models.tables import Account, Category, MerchantRule, Transaction, User
 from app.services.audit import record_audit
 from app.services.categories import ensure_default_categories, serialize_category
-from app.services.rules import apply_single_rule_retroactively, serialize_rule
+from app.services.rules import apply_single_rule_retroactively, rule_matches_transaction, serialize_rule
 
 router = APIRouter(prefix="/api/v1", tags=["categories"])
 
@@ -100,6 +100,38 @@ def list_rules(
         .all()
     )
     return {"items": [serialize_rule(r) for r in rules]}
+
+
+class RulePreviewRequest(BaseModel):
+    match_field: Literal["merchant_clean", "raw_narration", "upi_remark"] = "merchant_clean"
+    match_type: Literal["exact", "contains", "regex"] = "contains"
+    pattern: str = Field(min_length=1, max_length=160)
+
+
+@router.post("/rules/preview")
+def preview_rule(
+    body: RulePreviewRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Dry-run a rule against the user's ledger before saving it."""
+    pattern = body.pattern.strip()
+    if body.match_type == "regex":
+        try:
+            validate_regex_pattern(pattern)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    probe = MerchantRule(
+        user_id=user.id,
+        match_field=body.match_field,
+        match_type=body.match_type,
+        pattern=pattern,
+    )
+    txns = db.query(Transaction).filter(Transaction.user_id == user.id).all()
+    matched = [t for t in txns if rule_matches_transaction(probe, t)]
+    samples = list(dict.fromkeys(t.merchant_clean or t.raw_narration[:40] for t in matched))[:5]
+    return {"matched_count": len(matched), "sample_merchants": samples}
 
 
 @router.post("/rules", status_code=201)

@@ -27,7 +27,7 @@ import {
   type Tone,
 } from "../components/kit";
 import { api } from "../lib/api";
-import { formatCompactMoney, formatMoney } from "../lib/format";
+import { formatCompactMoney, formatMoney, SUPPORTED_CURRENCIES } from "../lib/format";
 import type { AccountItem, AccountKind, AccountsSummary } from "../lib/types";
 
 const ACCOUNT_KIND_OPTIONS: { value: AccountKind; label: string }[] = [
@@ -106,6 +106,7 @@ export default function AccountsPage() {
   // Form fields
   const [name, setName] = useState("");
   const [kind, setKind] = useState<AccountKind>("savings");
+  const [acctCurrency, setAcctCurrency] = useState("INR");
   const [institution, setInstitution] = useState("");
   const [mask, setMask] = useState("");
   const [balanceMajor, setBalanceMajor] = useState("");
@@ -148,6 +149,7 @@ export default function AccountsPage() {
     setEditing(null);
     setName("");
     setKind(defaultKind);
+    setAcctCurrency(currency);
     setInstitution("");
     setMask("");
     setBalanceMajor("");
@@ -170,6 +172,7 @@ export default function AccountsPage() {
     setEditing(acct);
     setName(acct.name);
     setKind(acct.kind);
+    setAcctCurrency(acct.currency || currency);
     setInstitution(acct.institution);
     setMask(acct.account_mask);
     setBalanceMajor((acct.current_balance_minor / 100).toFixed(2));
@@ -230,6 +233,7 @@ export default function AccountsPage() {
             name,
             institution,
             account_mask: mask,
+            currency: acctCurrency,
             current_balance_minor: explicitBalance,
             metadata,
           },
@@ -242,6 +246,7 @@ export default function AccountsPage() {
             kind,
             institution,
             account_mask: mask,
+            currency: acctCurrency,
             current_balance_minor: explicitBalance,
             metadata,
           },
@@ -257,7 +262,7 @@ export default function AccountsPage() {
   const renderGroupCard = (grp: { eyebrow: string; title: string; kinds: AccountKind[]; tone: Tone }) => {
     const members = items.filter((a) => grp.kinds.includes(a.kind));
     if (!members.length) return null;
-    const groupSum = members.reduce((acc, a) => acc + a.current_balance_minor, 0);
+    const groupSum = members.reduce((acc, a) => acc + (a.converted_balance_minor ?? a.current_balance_minor), 0);
     return (
       <Card
         key={grp.title}
@@ -299,12 +304,19 @@ export default function AccountsPage() {
                 </div>
 
                 <div className="mt-5 flex items-end justify-between gap-2">
-                  <div
-                    className={`display text-[22px] font-medium tabular-nums ${
-                      acct.is_liability ? "text-crit" : "text-chalk"
-                    }`}
-                  >
-                    {formatMoney(acct.current_balance_minor, acct.currency)}
+                  <div>
+                    <div
+                      className={`display text-[22px] font-medium tabular-nums ${
+                        acct.is_liability ? "text-crit" : "text-chalk"
+                      }`}
+                    >
+                      {formatMoney(acct.current_balance_minor, acct.currency)}
+                    </div>
+                    {acct.currency !== currency && acct.converted_balance_minor != null && (
+                      <div className="mono mt-0.5 text-[11px] text-t3">
+                        ≈ {formatMoney(acct.converted_balance_minor, currency)}
+                      </div>
+                    )}
                   </div>
                   {acct.pending_links > 0 && <Badge tone="med">{acct.pending_links} link pending</Badge>}
                 </div>
@@ -486,15 +498,23 @@ export default function AccountsPage() {
               required
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <Field label="Institution / Custodian">
               <TextInput
                 value={institution}
                 onChange={(e) => setInstitution(e.target.value)}
-                placeholder="HDFC / Ledger / Self-Custody"
+                placeholder="HDFC / Ledger / IBKR"
               />
             </Field>
-            <Field label="Last 4 Digits (Optional)">
+            <Field label="Currency">
+              <Select
+                ariaLabel="Account currency"
+                value={acctCurrency}
+                onValueChange={setAcctCurrency}
+                options={SUPPORTED_CURRENCIES.map((c) => ({ value: c, label: c }))}
+              />
+            </Field>
+            <Field label="Last 4 Digits">
               <TextInput
                 value={mask}
                 onChange={(e) => setMask(e.target.value)}
@@ -509,7 +529,7 @@ export default function AccountsPage() {
                 ? "Manual Override (Blank auto-calcs grams x rate)"
                 : kind === "crypto"
                   ? "Manual Override (Blank auto-calcs qty x unit price)"
-                  : `Current Value / Balance (${currency})`
+                  : `Current Value / Balance (${acctCurrency})`
             }
           >
             <TextInput

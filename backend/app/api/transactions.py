@@ -41,6 +41,17 @@ class TransactionPatch(BaseModel):
     needs_review: bool | None = None
 
 
+class SplitPart(BaseModel):
+    category_id: int | None = None
+    amount_minor: int = Field(gt=0)
+    merchant_clean: str | None = Field(default=None, max_length=160)
+    notes: str = Field(default="", max_length=500)
+
+
+class TransactionSplitRequest(BaseModel):
+    splits: list[SplitPart] = Field(min_length=2, max_length=20)
+
+
 def _serialize_txn(t: Transaction, acct_map: dict[int, str], cat_map: dict[int, dict]) -> dict:
     cat = cat_map.get(t.category_id or -1)
     return {
@@ -198,11 +209,7 @@ def create_transaction(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    acct = (
-        db.query(Account)
-        .filter(Account.id == body.account_id, Account.user_id == user.id)
-        .one_or_none()
-    )
+    acct = db.query(Account).filter(Account.id == body.account_id, Account.user_id == user.id).one_or_none()
     if acct is None:
         raise HTTPException(status_code=404, detail="Account not found")
 
@@ -281,6 +288,87 @@ def delete_transaction(
     )
     db.commit()
     return {"ok": True}
+
+
+@router.post("/transactions/{txn_id}/split")
+def split_transaction(
+    txn_id: int,
+    body: TransactionSplitRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Split a transaction into 2+ category rows while preserving original dedup_key integrity."""
+    txn = db.query(Transaction).filter(Transaction.id == txn_id, Transaction.user_id == user.id).one_or_none()
+    if txn is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+
+    total_split = sum(p.amount_minor for p in body.splits)
+    if total_split != txn.amount_minor:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Split amounts ({total_split}) must exactly equal original amount ({txn.amount_minor})",
+        )
+
+    owned_cats = {c.id: c for c in db.query(Category).filter(Category.user_id == user.id).all()}
+    for part in body.splits:
+        if part.category_id is not None and part.category_id not in owned_cats:
+            raise HTTPException(status_code=404, detail="Category not found")
+
+    # Update original row with first split part (preserving its dedup_key for idempotent re-imports)
+    first = body.splits[0]
+    txn.amount_minor = first.amount_minor
+    txn.category_id = first.category_id
+    if first.merchant_clean and first.merchant_clean.strip():
+        txn.merchant_clean = first.merchant_clean.strip()
+    if first.notes.strip():
+        txn.notes = first.notes.strip()
+    txn.categorized_by = "user"
+    txn.confidence = 1.0
+    txn.needs_review = False
+
+    created_rows = [txn]
+    for idx, part in enumerate(body.splits[1:], start=1):
+        child = Transaction(
+            user_id=user.id,
+            account_id=txn.account_id,
+            import_id=txn.import_id,
+            dedup_key=f"{txn.dedup_key[:96]}:split:{idx}:{uuid.uuid4().hex[:6]}",
+            txn_date=txn.txn_date,
+            value_date=txn.value_date,
+            txn_time=txn.txn_time,
+            direction=txn.direction,
+            amount_minor=part.amount_minor,
+            running_balance_minor=None,
+            txn_type=txn.txn_type,
+            raw_narration=txn.raw_narration,
+            merchant_clean=(part.merchant_clean.strip() if part.merchant_clean else txn.merchant_clean),
+            enrichment_title=txn.enrichment_title,
+            upi_remark=txn.upi_remark,
+            payment_channel=txn.payment_channel,
+            utr_ref=txn.utr_ref,
+            category_id=part.category_id,
+            categorized_by="user",
+            confidence=1.0,
+            needs_review=False,
+            notes=part.notes.strip() or f"Split {idx + 1}/{len(body.splits)}",
+        )
+        db.add(child)
+        db.flush()
+        created_rows.append(child)
+
+    record_audit(
+        db,
+        user_id=user.id,
+        action="transaction.split",
+        resource_type="transaction",
+        resource_id=str(txn.id),
+        meta={"parts": len(created_rows), "total_minor": total_split},
+    )
+    db.commit()
+
+    acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    cat_map = {cid: {"name": c.name, "color_token": c.color_token} for cid, c in owned_cats.items()}
+    return {"ok": True, "items": [_serialize_txn(r, acct_map, cat_map) for r in created_rows]}
 
 
 @router.patch("/transactions/{txn_id}")

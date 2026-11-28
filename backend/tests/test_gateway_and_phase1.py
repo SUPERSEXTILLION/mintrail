@@ -70,9 +70,7 @@ def test_gateway_builds_all_provider_chat_models():
     assert type(gw.build_chat_model("openai:gpt-4o-mini")).__name__ == "ChatOpenAI"
     assert type(gw.build_chat_model("anthropic:claude-haiku-4-5")).__name__ == "ChatAnthropic"
     assert type(gw.build_chat_model("ollama:qwen3:8b")).__name__ == "ChatOllama"
-    assert (
-        type(gw.build_chat_model("openai_compatible:meta-llama/llama-3.3-70b")).__name__ == "ChatOpenAI"
-    )
+    assert type(gw.build_chat_model("openai_compatible:meta-llama/llama-3.3-70b")).__name__ == "ChatOpenAI"
 
 
 @pytest.mark.asyncio
