@@ -105,7 +105,7 @@ export default function AgUiBlocks({ blocks }: { blocks: AgUiBlock[] }) {
               <div className="mono mb-2.5 text-[10px] uppercase tracking-[0.06em] text-moss-70">
                 {block.title}
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {block.items.map((item) => (
                   <div
                     key={item.label}
@@ -176,7 +176,7 @@ export default function AgUiBlocks({ blocks }: { blocks: AgUiBlock[] }) {
                 <span className="display text-xs font-medium text-t1">{block.title}</span>
                 {block.subtitle && <span className="mono text-[10px] text-t3">{block.subtitle}</span>}
               </div>
-              <div className="h-40 w-full">
+              <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={block.points} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <XAxis
@@ -255,7 +255,7 @@ export default function AgUiBlocks({ blocks }: { blocks: AgUiBlock[] }) {
                 <span className="display text-xs font-medium text-t1">{block.title}</span>
                 <span className="mono text-xs font-medium text-signal">NW {block.net_worth}</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {block.accounts.map((a) => (
                   <div key={a.id} className="rounded-input border border-line bg-abyss px-3 py-2">
                     <div className="truncate text-[11px] font-medium text-t1">{a.name}</div>

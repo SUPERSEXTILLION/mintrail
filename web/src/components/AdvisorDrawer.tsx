@@ -1,16 +1,17 @@
-import { CheckCircle2, Loader2, Terminal } from "lucide-react";
+import { ArrowUp, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isFixtureMode } from "../dev/fixtures";
 import { api } from "../lib/api";
 import type { Range } from "../lib/range";
 import AgUiBlocks, { type AgUiBlock } from "./AgUiBlocks";
-import { Button, Sheet, TextInput } from "./kit";
+import { Button, MintlineLogoMark, Modal, TextInput } from "./kit";
 import MarkdownMessage from "./MarkdownMessage";
 
 const QUICK_PROMPTS = [
   "Where is my major spend across all time?",
   "Show my monthly cash flow breakdown",
   "List my largest expenses and recurring bills",
+  "Give me a breakdown of all my accounts and net worth",
 ];
 
 type ToolTrace = {
@@ -194,106 +195,125 @@ export default function AdvisorDrawer({
   };
 
   return (
-    <Sheet
+    <Modal
       open={open}
       onOpenChange={onOpenChange}
-      wide
       eyebrow="AI Financial Assistant · AG-UI"
-      title="Ask My Finances"
-      description="Interactive visual analysis with live read-only queries across your ledger"
+      title="Ask Mintline"
+      description="Interactive visual analysis with live read-only queries across your entire vault"
+      headerAction={
+        messages.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={loading}
+            onClick={() => setMessages([])}
+          >
+            <RotateCcw className="size-3.5" />
+            <span>New chat</span>
+          </Button>
+        ) : undefined
+      }
     >
-      <div className="flex h-full flex-col gap-4">
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK_PROMPTS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => ask(p)}
-              className="t-ui cursor-pointer rounded-pill border border-circuit bg-card px-3 py-1 text-left text-[11px] text-moss-80 hover:border-signal hover:text-t1"
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 space-y-4 overflow-y-auto pr-1.5">
-          {messages.length === 0 && (
-            <div className="rounded-card border border-circuit bg-abyss p-4 text-xs text-t2">
-              <div className="mono mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] text-lime">
-                <Terminal className="size-3.5" />
-                <span>session://ready</span>
-              </div>
-              Ask about spending breakdowns across any month or financial year, top merchants,
-              account balances, or recurring commitments. Visual KPI cards, category bars, monthly
-              charts, and transaction tables stream directly inline.
+      {/* Scrollable conversation stage */}
+      <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+        {messages.length === 0 ? (
+          <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
+            <div className="mb-4 grid size-12 place-items-center rounded-card border border-circuit bg-abyss">
+              <MintlineLogoMark className="size-7" />
             </div>
-          )}
+            <h3 className="display text-xl font-medium text-t1 sm:text-2xl">
+              Ask anything about your finances
+            </h3>
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-t2">
+              Query your full ledger, monthly cash flows, category breakdowns, recurring bills, and
+              net-worth accounts. Charts, KPI cards, and transaction tables render live inline.
+            </p>
+            <div className="mt-6 grid w-full gap-2.5 sm:grid-cols-2">
+              {QUICK_PROMPTS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => ask(p)}
+                  className="t-ui cursor-pointer rounded-card border border-line bg-card px-4 py-3 text-left text-xs text-t1 hover:border-signal hover:bg-raise"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-3xl space-y-5">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={
+                  m.role === "user"
+                    ? "ml-auto max-w-[82%] rounded-card border border-signal/40 bg-card px-4 py-3 text-chalk"
+                    : "space-y-3.5 rounded-card border border-circuit bg-abyss p-5"
+                }
+              >
+                <div className="mono mb-1.5 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.06em] text-t3">
+                  <span>{m.role === "user" ? "You" : "Mintline Assistant"}</span>
+                  {m.streaming && (
+                    <span className="inline-flex items-center gap-1 text-lime">
+                      <Loader2 className="size-3 animate-spin" />
+                      live
+                    </span>
+                  )}
+                </div>
 
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={
-                m.role === "user"
-                  ? "ml-10 rounded-card border border-signal/40 bg-card p-3.5 text-xs text-chalk"
-                  : "space-y-3 rounded-card border border-circuit bg-abyss p-4"
-              }
-            >
-              <div className="mono mb-1.5 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.06em] text-t3">
-                <span>{m.role === "user" ? "$ query" : "> assistant"}</span>
-                {m.streaming && (
-                  <span className="inline-flex items-center gap-1 text-lime">
-                    <Loader2 className="size-3 animate-spin" />
-                    live
-                  </span>
+                {m.role === "user" ? (
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-chalk">{m.text}</p>
+                ) : (
+                  <>
+                    {/* Live AG-UI tool execution strip */}
+                    {m.tools && m.tools.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.tools.map((t) => (
+                          <span
+                            key={t.id}
+                            title={t.result || t.name}
+                            className="mono inline-flex items-center gap-1.5 rounded-pill border border-line bg-card px-2.5 py-0.5 text-[10px] text-t2"
+                          >
+                            {t.status === "running" ? (
+                              <Loader2 className="size-2.5 animate-spin text-lime" />
+                            ) : (
+                              <CheckCircle2 className="size-2.5 text-signal" />
+                            )}
+                            <span>{TOOL_LABELS[t.name] || t.name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* AG-UI Generative Visual Components */}
+                    {m.blocks && m.blocks.length > 0 && <AgUiBlocks blocks={m.blocks} />}
+
+                    {/* Rendered GFM Markdown narrative */}
+                    {m.text ? (
+                      <MarkdownMessage content={m.text} />
+                    ) : (
+                      m.streaming && (
+                        <div className="mono text-xs text-lime">
+                          &gt; querying vault and synthesizing response...
+                        </div>
+                      )
+                    )}
+                  </>
                 )}
               </div>
+            ))}
+            <div ref={scrollEndRef} />
+          </div>
+        )}
+      </div>
 
-              {m.role === "user" ? (
-                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-chalk">{m.text}</p>
-              ) : (
-                <>
-                  {/* Live AG-UI tool execution strip */}
-                  {m.tools && m.tools.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {m.tools.map((t) => (
-                        <span
-                          key={t.id}
-                          title={t.result || t.name}
-                          className="mono inline-flex items-center gap-1.5 rounded-pill border border-line bg-card px-2.5 py-0.5 text-[10px] text-t2"
-                        >
-                          {t.status === "running" ? (
-                            <Loader2 className="size-2.5 animate-spin text-lime" />
-                          ) : (
-                            <CheckCircle2 className="size-2.5 text-signal" />
-                          )}
-                          <span>{TOOL_LABELS[t.name] || t.name}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* AG-UI Generative Visual Components */}
-                  {m.blocks && m.blocks.length > 0 && <AgUiBlocks blocks={m.blocks} />}
-
-                  {/* Rendered GFM Markdown narrative */}
-                  {m.text ? (
-                    <MarkdownMessage content={m.text} />
-                  ) : (
-                    m.streaming && (
-                      <div className="mono text-xs text-lime">
-                        &gt; querying vault and synthesizing response...
-                      </div>
-                    )
-                  )}
-                </>
-              )}
-            </div>
-          ))}
-          <div ref={scrollEndRef} />
-        </div>
-
+      {/* Bottom centered conversational composer */}
+      <div className="border-t border-divider bg-raise/50 px-5 py-4 sm:px-8">
         <form
-          className="flex gap-2 border-t border-divider pt-4"
+          className="mx-auto flex max-w-3xl items-center gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             void ask(question);
@@ -302,14 +322,22 @@ export default function AdvisorDrawer({
           <TextInput
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about spending, merchants, or cash flow..."
-            aria-label="Ask My Finances"
+            placeholder="Ask about your spending, top merchants, monthly cash flow, or accounts..."
+            aria-label="Ask Mintline"
+            className="h-11 flex-1 rounded-pill px-4"
           />
-          <Button variant="primary" type="submit" disabled={loading || !question.trim()}>
-            Run
+          <Button
+            variant="accent"
+            size="lg"
+            type="submit"
+            disabled={loading || !question.trim()}
+            className="shrink-0 px-5"
+          >
+            <span>Ask</span>
+            <ArrowUp className="size-4" />
           </Button>
         </form>
       </div>
-    </Sheet>
+    </Modal>
   );
 }

@@ -503,6 +503,67 @@ export function Sheet({
   );
 }
 
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  eyebrow,
+  headerAction,
+  className,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  description?: string;
+  eyebrow?: string;
+  headerAction?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--color-scrim)] backdrop-blur-[6px]" />
+        <DialogPrimitive.Content
+          className={cx(
+            "fixed top-1/2 left-1/2 z-50 flex h-[86vh] w-[calc(100vw-24px)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] border border-circuit bg-ground shadow-[var(--shadow-pop)] outline-none sm:h-[82vh] sm:w-[calc(100vw-48px)]",
+            className,
+          )}
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-divider bg-raise/70 px-5 py-4 sm:px-6">
+            <div className="min-w-0">
+              {eyebrow && <Eyebrow className="mb-1">{eyebrow}</Eyebrow>}
+              <DialogPrimitive.Title className="display truncate text-lg font-medium text-t1 sm:text-xl">
+                {title}
+              </DialogPrimitive.Title>
+              {description && (
+                <DialogPrimitive.Description className="mt-0.5 text-xs text-t2">
+                  {description}
+                </DialogPrimitive.Description>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {headerAction}
+              <DialogPrimitive.Close
+                aria-label="Close window"
+                className={cx(
+                  "t-ui rounded-input border border-line bg-ground p-1.5 text-t2 hover:border-circuit hover:text-t1",
+                  RING,
+                )}
+              >
+                <X className="size-4" />
+              </DialogPrimitive.Close>
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
 function monthDays(year: number, month: number): (string | null)[] {
   const first = new Date(Date.UTC(year, month, 1));
   const startDow = first.getUTCDay();
