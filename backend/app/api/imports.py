@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import hashlib
 import json
+import logging
 from collections import defaultdict
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
@@ -16,6 +17,8 @@ from app.core.documents import detect_file_format
 from app.models.tables import Account, MerchantRule, StatementImport, Transaction, User
 from app.services.audit import record_audit
 from app.services.rules import apply_single_rule_retroactively
+
+logger = logging.getLogger("kosh.imports")
 
 router = APIRouter(prefix="/api/v1", tags=["imports"])
 
@@ -137,7 +140,7 @@ async def upload_statement(
     )
 
     async def _run_job() -> None:
-        with contextlib.suppress(Exception):
+        try:
             await run_statement_ingestion(
                 deps=deps,
                 user_id=user.id,
@@ -148,6 +151,8 @@ async def upload_statement(
                 pdf_password=pdf_password,
                 existing_import_id=imp.id,
             )
+        except Exception:
+            logger.exception("Statement import #%s (%s) failed", imp.id, file_name)
 
     background_tasks.add_task(_run_job)
     return _serialize_import(imp)

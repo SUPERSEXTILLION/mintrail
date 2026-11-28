@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -22,6 +23,8 @@ from app.services.audit import record_audit
 from app.services.categories import ensure_default_categories
 from app.services.reconciler import run_reconciliation
 from app.services.rules import apply_rules_for_transactions
+
+logger = logging.getLogger("kosh.ingestion")
 
 _MAX_SELF_HEAL_RETRIES = 2
 _REVIEW_CONFIDENCE_THRESHOLD = 0.75
@@ -107,6 +110,7 @@ def _heuristic_map_columns(headers: list[str]) -> dict[str, int | None]:
 
 
 def _emit(deps: IngestionDependencies, import_id: int, stage: str, progress: int, detail: str = "") -> None:
+    logger.info("Import #%s [%s %d%%] %s", import_id, stage, progress, detail)
     with deps.session_factory() as db:
         imp = db.get(StatementImport, import_id)
         if imp:

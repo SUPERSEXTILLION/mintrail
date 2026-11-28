@@ -1,12 +1,17 @@
 from functools import cached_property
+from pathlib import Path
 from typing import Literal
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/app/core/config.py -> parents[3] is the repository root
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(_REPO_ROOT / ".env"), ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -29,7 +34,10 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     local_single_user: bool = False
 
-    gcp_project_id: str = ""
+    gcp_project_id: str = Field(
+        default="",
+        validation_alias=AliasChoices("GCP_PROJECT_ID", "GOOGLE_CLOUD_PROJECT"),
+    )
     vertex_location: str = "global"
     gemini_model_fast: str = "gemini-4-hydrogen"
     gemini_model_vision: str = "gemini-4-argon"

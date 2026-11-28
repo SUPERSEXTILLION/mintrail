@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -15,9 +16,23 @@ from app.api.transactions import router as transactions_router
 from app.core.config import Settings
 from app.db.session import create_db_engine, init_db, make_session_factory
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s [%(name)s] %(message)s",
+)
+logger = logging.getLogger("kosh")
+
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or Settings()
+    logger.info(
+        "Starting %s (auth_mode=%s, gcp_project_id=%s, vertex_location=%s, db=%s)",
+        cfg.app_name,
+        cfg.auth_mode,
+        cfg.gcp_project_id or "<unset>",
+        cfg.vertex_location,
+        cfg.database_path,
+    )
     engine = create_db_engine(cfg.database_path)
     session_factory = make_session_factory(engine)
 

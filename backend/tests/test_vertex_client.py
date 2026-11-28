@@ -29,3 +29,12 @@ def test_gemini_client_requires_gcp_project_id():
     client = GeminiClient(project_id="")
     with pytest.raises(RuntimeError, match="GCP_PROJECT_ID"):
         client._get_client()
+
+
+def test_settings_resolves_repo_root_env_file():
+    from pathlib import Path
+
+    from app.core.config import _REPO_ROOT
+
+    assert (_REPO_ROOT / ".env.example").is_file()
+    assert Path(_REPO_ROOT / "backend").is_dir()

@@ -35,6 +35,7 @@ export default function ImportsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [liveProgress, setLiveProgress] = useState<number | null>(null);
 
   // Review selection per merchant group
   const [pickedCat, setPickedCat] = useState<Record<string, string>>({});
@@ -90,9 +91,39 @@ export default function ImportsPage() {
       });
       setFile(null);
       setPdfPassword("");
-      setLiveStatus(`Queued import #${created.id}. Processing in background...`);
-      await load();
+      setLiveProgress(5);
+      setLiveStatus(`Import #${created.id}: queued`);
+
+      if (typeof EventSource !== "undefined" && !window.location.search.includes("fixtures=1")) {
+        const es = new EventSource(`/api/v1/imports/${created.id}/events`);
+        es.onmessage = (ev) => {
+          try {
+            const payload = JSON.parse(ev.data) as {
+              stage?: string;
+              progress_pct?: number;
+              detail?: string;
+            };
+            if (typeof payload.progress_pct === "number") setLiveProgress(payload.progress_pct);
+            setLiveStatus(
+              `Import #${created.id} [${payload.stage || "processing"}]: ${payload.detail || ""}`,
+            );
+            if (payload.stage === "completed" || payload.stage === "failed") {
+              es.close();
+              void load();
+            }
+          } catch {
+            // ignore keepalive parse
+          }
+        };
+        es.onerror = () => {
+          es.close();
+          void load();
+        };
+      } else {
+        await load();
+      }
     } catch (err) {
+      setLiveProgress(null);
       setLiveStatus(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
@@ -201,7 +232,19 @@ export default function ImportsPage() {
             </Button>
           </div>
         </form>
-        {liveStatus && <p className="mt-3 text-xs text-iris">{liveStatus}</p>}
+        {liveStatus && (
+          <div className="mt-3 space-y-1.5">
+            <p className="text-xs text-iris">{liveStatus}</p>
+            {liveProgress != null && (
+              <div className="h-1.5 w-full overflow-hidden rounded-pill bg-raise">
+                <div
+                  className="h-full bg-iris transition-[width] duration-300"
+                  style={{ width: `${Math.min(100, Math.max(0, liveProgress))}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
       {error ? (
@@ -386,6 +429,14 @@ export default function ImportsPage() {
                           {imp.provider || imp.file_format.toUpperCase()}
                           {imp.period_start && imp.period_end ? ` · ${imp.period_start} to ${imp.period_end}` : ""}
                         </div>
+                        {imp.error_message && (
+                          <div className="mt-1 rounded-input border border-crit/30 bg-crit/10 px-2.5 py-1.5 text-[11px] text-crit">
+                            {imp.error_message}
+                          </div>
+                        )}
+                        {imp.warnings.length > 0 && (
+                          <div className="mt-1 text-[11px] text-med">{imp.warnings.join(" | ")}</div>
+                        )}
                       </div>
                       <div className="flex items-center gap-4 text-right tabular-nums">
                         <div>
