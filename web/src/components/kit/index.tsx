@@ -6,7 +6,7 @@ import * as SwitchPrimitive from "@radix-ui/react-switch";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Calendar as CalendarIcon, Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -609,6 +609,18 @@ export function DateRangePopover({
   const [viewMonth, setViewMonth] = useState(initialDate.getUTCMonth());
   const [draftFrom, setDraftFrom] = useState(from);
   const [draftTo, setDraftTo] = useState(to);
+
+  useEffect(() => {
+    setDraftFrom(from);
+    setDraftTo(to);
+    if (from) {
+      const dt = new Date(`${from}T00:00:00Z`);
+      if (!Number.isNaN(dt.getTime())) {
+        setViewYear(dt.getUTCFullYear());
+        setViewMonth(dt.getUTCMonth());
+      }
+    }
+  }, [from, to]);
 
   const yearOptions: SelectOption[] = [];
   for (let y = nowYear + 1; y >= 2018; y--) {

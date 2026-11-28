@@ -2,8 +2,45 @@ export const PRESETS = ["7d", "14d", "1M", "3M", "6M", "1Y", "FY", "All"] as con
 export type Preset = (typeof PRESETS)[number];
 export type Range = { preset: Preset } | { from: string; to: string };
 
+const RANGE_STORAGE_KEY = "mintline_overview_range";
+let memoryRange: Range | null = null;
+
 export function isoToday(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+export function loadSavedRange(): Range | null {
+  if (typeof window !== "undefined") {
+    try {
+      const storage = window.localStorage;
+      const raw = storage && typeof storage.getItem === "function" ? storage.getItem(RANGE_STORAGE_KEY) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<{ preset: string; from: string; to: string }>;
+        if (parsed.from && parsed.to) {
+          return { from: parsed.from, to: parsed.to };
+        }
+        if (parsed.preset && (PRESETS as readonly string[]).includes(parsed.preset)) {
+          return { preset: parsed.preset as Preset };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return memoryRange;
+}
+
+export function saveRange(range: Range): void {
+  memoryRange = range;
+  if (typeof window === "undefined") return;
+  try {
+    const storage = window.localStorage;
+    if (storage && typeof storage.setItem === "function") {
+      storage.setItem(RANGE_STORAGE_KEY, JSON.stringify(range));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function rangeFromQuery(search: string): Range {
@@ -15,7 +52,7 @@ export function rangeFromQuery(search: string): Range {
   if (p && (PRESETS as readonly string[]).includes(p)) {
     return { preset: p as Preset };
   }
-  return { preset: "1M" };
+  return loadSavedRange() ?? { preset: "1M" };
 }
 
 export function rangeToQuery(range: Range): string {
