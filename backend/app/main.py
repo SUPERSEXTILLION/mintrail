@@ -5,7 +5,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.accounts import router as accounts_router
 from app.api.auth import router as auth_router
+from app.api.categories import router as categories_router
 from app.core.config import Settings
 from app.db.session import create_db_engine, init_db, make_session_factory
 
@@ -35,6 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     app.include_router(auth_router)
+    app.include_router(accounts_router)
+    app.include_router(categories_router)
 
     # Mount compiled Vite SPA if present (production single-container Cloud Run build)
     dist_path = (
