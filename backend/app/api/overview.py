@@ -1,6 +1,7 @@
+import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -9,6 +10,8 @@ from app.auth.deps import get_current_user, get_db, get_settings
 from app.core.config import Settings
 from app.models.tables import User
 from app.services.analytics import get_overview_analytics, resolve_date_range
+
+logger = logging.getLogger("mintline.overview")
 
 router = APIRouter(prefix="/api/v1", tags=["overview"])
 
@@ -62,11 +65,15 @@ async def advisor_ask(
         db=db,
         user_id=user.id,
     )
-    return await answer_financial_question(
-        db=db,
-        settings=settings,
-        user=user,
-        question=body.question,
-        start_date=start_d,
-        end_date=end_d,
-    )
+    try:
+        return await answer_financial_question(
+            db=db,
+            settings=settings,
+            user=user,
+            question=body.question,
+            start_date=start_d,
+            end_date=end_d,
+        )
+    except Exception as exc:
+        logger.exception("Advisor query failed")
+        raise HTTPException(status_code=502, detail=f"AI assistant unavailable: {exc}") from exc

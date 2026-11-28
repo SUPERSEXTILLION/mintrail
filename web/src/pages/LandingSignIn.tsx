@@ -136,7 +136,7 @@ export default function LandingSignIn() {
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-moss-80">
                   Drop monthly or full-year PDF, Excel, or CSV bank statements. Mintline runs a
-                  balance-verified Gemini 4 pipeline with automatic self-transfer and CRED
+                  balance-verified AI pipeline with automatic self-transfer and payment-app
                   reconciliation across your banks, FDs, RDs, Gold, Chits, and EPF.
                 </p>
               </div>
@@ -160,8 +160,8 @@ export default function LandingSignIn() {
                 {[
                   {
                     icon: "cube" as const,
-                    title: "Gemini 4 OCR",
-                    desc: "Argon vision + Neon balance self-healing via Google ADC",
+                    title: "Smart Statement OCR",
+                    desc: "Automated PDF and spreadsheet parsing with balance-checksum verification",
                   },
                   {
                     icon: "stairs" as const,
@@ -170,8 +170,8 @@ export default function LandingSignIn() {
                   },
                   {
                     icon: "layers" as const,
-                    title: "Zero-Cost Cloud",
-                    desc: "Single Cloud Run container + SQLite replicated to GCS",
+                    title: "Private Self-Hosting",
+                    desc: "Single-container vault deployment with full data ownership",
                   },
                 ].map((item) => (
                   <div

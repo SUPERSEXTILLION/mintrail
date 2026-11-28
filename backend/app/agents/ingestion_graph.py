@@ -149,7 +149,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
         return {"chunks": [], "chunk_outputs": {}, "retry_count": 0, "warnings": []}
 
     async def node_extract(state: IngestionState) -> IngestionState:
-        _emit(deps, state["import_id"], "extracting", 30, "Extracting transactions with Gemini 4")
+        _emit(deps, state["import_id"], "extracting", 30, "Extracting statement transactions")
         fmt = state["file_format"]
         models = state["models"]
         chunk_outputs: dict[int, StatementChunkOutput] = dict(state.get("chunk_outputs") or {})
@@ -326,7 +326,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
             state["import_id"],
             "self_healing",
             55,
-            f"Retrying mismatched chunks with Gemini 4 Neon (attempt {retry_num})",
+            f"Retrying mismatched chunks for balance accuracy (attempt {retry_num})",
         )
         advisor_model = state["models"]["advisor"]
         chunk_outputs = dict(state["chunk_outputs"])
@@ -456,7 +456,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
         }
 
     async def node_categorize(state: IngestionState) -> IngestionState:
-        _emit(deps, state["import_id"], "categorizing", 82, "Applying merchant rules and Gemini 4 Hydrogen")
+        _emit(deps, state["import_id"], "categorizing", 82, "Applying merchant rules and smart tagging")
         inserted_ids = state.get("inserted_txn_ids") or []
         if not inserted_ids:
             return {"rows_flagged_review": 0}

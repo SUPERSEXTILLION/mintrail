@@ -58,7 +58,7 @@ export default function DevKitPage() {
           <Badge tone="live">LIVE</Badge>
           <Badge tone="mint">Verified</Badge>
           <Badge tone="ember">Review</Badge>
-          <Badge tone="violet">Gemini 4</Badge>
+          <Badge tone="violet">AI Engine</Badge>
           <Badge tone="info">Neutral</Badge>
         </div>
       </Card>

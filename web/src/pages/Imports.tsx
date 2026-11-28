@@ -80,7 +80,7 @@ export default function ImportsPage() {
     e.preventDefault();
     if (!file) return;
     setUploading(true);
-    setLiveStatus("Uploading statement and launching Gemini 4 Vertex AI pipeline...");
+    setLiveStatus("Uploading statement and starting extraction pipeline...");
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -177,7 +177,7 @@ export default function ImportsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Ingestion Pipeline · Gemini 4 Vision"
+        eyebrow="Ingestion Pipeline · Automated Extraction"
         title="Imports & Needs Review"
         subtitle="Upload PDF, XLSX, XLS, CSV, or TXT statements (monthly or full financial year) and triage unknowns once"
       />
@@ -185,14 +185,14 @@ export default function ImportsPage() {
       {/* Modal Terminal Card for statement ingestion */}
       <TerminalCard
         title="pipeline://ingest.statement"
-        status={<Badge tone="mint">Vertex AI ADC</Badge>}
+        status={<Badge tone="mint">READY</Badge>}
       >
         <div className="mb-5">
           <h2 className="display text-lg font-medium text-t1">
             Upload Bank, Credit Card, or Payment App Statement
           </h2>
           <p className="mt-1 text-xs text-t2">
-            PII headers are redacted locally before Gemini 4 Vision OCR; overlapping periods deduplicate automatically by UTR and row fingerprint.
+            PII headers are redacted locally before extraction; overlapping periods deduplicate automatically by UTR and row fingerprint.
           </p>
         </div>
 
@@ -440,7 +440,7 @@ export default function ImportsPage() {
             <Card
               eyebrow="Audit Trail"
               title="Statement Import Log"
-              subtitle="Deterministic balance checksum verification and Gemini 4 token cost per statement"
+              subtitle="Deterministic balance checksum verification and processing cost per statement"
             >
               {imports.length === 0 ? (
                 <EmptyState title="No imports yet" body="Your uploaded statements will appear here." />
@@ -487,7 +487,7 @@ export default function ImportsPage() {
                           <div className="flex items-center justify-end gap-1 font-medium text-signal">
                             <CheckCircle2 className="size-3.5" />${imp.estimated_cost_usd.toFixed(4)}
                           </div>
-                          <div className="text-[11px] text-t3">Gemini cost</div>
+                          <div className="text-[11px] text-t3">AI cost</div>
                         </div>
                       </div>
                     </div>

@@ -46,7 +46,7 @@ function fixtureResponse(path: string, method: string, body?: unknown): unknown 
     return {
       answer:
         "Your March savings rate improved to 61.9% (+5.0 pts vs prior month). Food & Dining (₹8,120) and Groceries (₹6,480) were your top discretionary categories, while ₹22,000 flowed into RD, Gold, and Chit investments.",
-      model: "gemini-4-neon",
+      model: "gemini-4-hydrogen",
       estimated_cost_usd: 0.0021,
     };
   }

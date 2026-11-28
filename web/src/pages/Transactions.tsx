@@ -556,7 +556,7 @@ export default function TransactionsPage() {
         onOpenChange={setCatModalOpen}
         eyebrow="Taxonomy"
         title="Create Custom Category"
-        description="Available immediately across Transactions, Merchant Rules, and Gemini 4 categorization"
+        description="Available immediately across Transactions, Merchant Rules, and automated categorization"
       >
         <form onSubmit={createCategory} className="space-y-4">
           <Field label="Category Name">

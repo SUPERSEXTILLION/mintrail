@@ -78,9 +78,9 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="System Configuration · Vertex AI ADC"
+        eyebrow="System Configuration · Preferences"
         title="Settings & AI Telemetry"
-        subtitle="Configure Gemini 4 model routing tiers, privacy retention, deterministic merchant rules, and vault backups"
+        subtitle="Configure AI model routing, privacy retention, deterministic merchant rules, and vault backups"
         actions={
           <a
             href="/api/v1/settings/backup.json"
@@ -100,18 +100,16 @@ export default function SettingsPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card
             eyebrow="Model Routing"
-            title="Gemini 4 Tiers & Preferences"
+            title="AI Models & Preferences"
             action={
               <Badge tone={settings.vertex_configured ? "mint" : "med"}>
-                {settings.vertex_configured
-                  ? `Vertex ADC (${settings.vertex_location})`
-                  : "GCP Project Missing"}
+                {settings.vertex_configured ? "AI Connected" : "AI Not Configured"}
               </Badge>
             }
           >
             <form onSubmit={saveSettings} className="space-y-5">
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <Field label="Fast Tagger (Hydrogen)">
+                <Field label="Fast Chat & Tagger">
                   <TextInput
                     className="mono"
                     value={settings.models.fast}
@@ -120,7 +118,7 @@ export default function SettingsPage() {
                     }
                   />
                 </Field>
-                <Field label="Vision OCR (Argon)">
+                <Field label="Vision OCR">
                   <TextInput
                     className="mono"
                     value={settings.models.vision}
@@ -129,7 +127,7 @@ export default function SettingsPage() {
                     }
                   />
                 </Field>
-                <Field label="Reconciler (Carbon)">
+                <Field label="Reconciler">
                   <TextInput
                     className="mono"
                     value={settings.models.reconciler}
@@ -141,7 +139,7 @@ export default function SettingsPage() {
                     }
                   />
                 </Field>
-                <Field label="Advisor & Self-Heal (Neon)">
+                <Field label="Self-Heal Extraction">
                   <TextInput
                     className="mono"
                     value={settings.models.advisor}
@@ -197,7 +195,7 @@ export default function SettingsPage() {
           </Card>
 
           <TerminalCard
-            title="telemetry://gemini.costs"
+            title="telemetry://ai.costs"
             status={<Badge tone="info">{costs?.import_count ?? 0} imports</Badge>}
           >
             {costs && (
@@ -241,7 +239,7 @@ export default function SettingsPage() {
           <Card
             eyebrow="Zero-Token Local Engine"
             title="Saved Merchant Rules"
-            subtitle="Executed deterministically before invoking Gemini 4"
+            subtitle="Executed deterministically locally with zero AI tokens"
             className="lg:col-span-2"
           >
             {rules.length === 0 ? (

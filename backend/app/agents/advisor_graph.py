@@ -41,16 +41,16 @@ async def answer_financial_question(
     }
 
     models = resolve_model_tiers(settings, user.model_overrides_json)
-    advisor_model = models["advisor"]
+    # Use the lightweight fast model tier for interactive Ask AI chat
+    chat_model = models["fast"]
     if not settings.gcp_project_id and gemini is None:
-        # Offline fallback summary when Vertex AI GCP_PROJECT_ID is not configured yet
         top_cat = overview["categories"][0]["name"] if overview["categories"] else "N/A"
         answer = (
             f"For {start_date.isoformat()} to {end_date.isoformat()}: "
             f"Inflow was {context['inflow']}, true spend was {context['true_spend']} "
             f"(top category: {top_cat}), investments added were {context['investments_added']}, "
             f"and net worth stands at {context['net_worth']}. "
-            "Configure GCP_PROJECT_ID with Google ADC to unlock full Vertex AI Gemini 4 Neon analysis."
+            "Configure GCP_PROJECT_ID to enable full AI financial analysis."
         )
         return {"answer": answer, "model": "offline-summary", "estimated_cost_usd": 0.0}
 
@@ -61,7 +61,7 @@ async def answer_financial_question(
     answer, usage = await client.generate_advisor_answer(
         question=question,
         context_summary=context,
-        model_id=advisor_model,
+        model_id=chat_model,
     )
-    cost = estimate_cost_usd(advisor_model, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
-    return {"answer": answer, "model": advisor_model, "estimated_cost_usd": cost}
+    cost = estimate_cost_usd(chat_model, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
+    return {"answer": answer, "model": chat_model, "estimated_cost_usd": cost}

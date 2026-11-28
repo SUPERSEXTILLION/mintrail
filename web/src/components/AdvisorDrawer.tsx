@@ -2,7 +2,7 @@ import { Terminal } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import type { Range } from "../lib/range";
-import { Badge, Button, Sheet, TextInput } from "./kit";
+import { Button, Sheet, TextInput } from "./kit";
 
 const QUICK_PROMPTS = [
   "Summarize my cash flow and savings rate",
@@ -55,9 +55,9 @@ export default function AdvisorDrawer({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      eyebrow="Gemini 4 Neon · Vertex ADC"
+      eyebrow="AI Financial Assistant"
       title="Ask My Finances"
-      description="PII-free aggregated ledger query terminal"
+      description="Instant analysis over your selected date window"
     >
       <div className="flex h-full flex-col gap-4">
         <div className="flex flex-wrap gap-1.5">
@@ -94,14 +94,9 @@ export default function AdvisorDrawer({
               }
             >
               <div className="mono mb-1 text-[10px] uppercase tracking-[0.06em] text-t3">
-                {m.role === "user" ? "$ query" : "> neon"}
+                {m.role === "user" ? "$ query" : "> assistant"}
               </div>
               <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
-              {m.model && (
-                <div className="mt-2.5">
-                  <Badge tone="mint">{m.model}</Badge>
-                </div>
-              )}
             </div>
           ))}
           {loading && (
