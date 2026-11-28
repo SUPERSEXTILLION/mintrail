@@ -1,0 +1,51 @@
+/* The only file in web/src allowed to hold colour literals. */
+@import "tailwindcss";
+
+@theme {
+  --color-void: #090a0c;
+  --color-card: #111111;
+  --color-raise: #18191c;
+  --color-line: #2a2b2f;
+  --color-input: #4a4b50;
+  --color-control: #5c5e63;
+  --color-t1: #ffffff;
+  --color-t2: #b3b3b3;
+  --color-t3: #95979e;
+  --color-iris: #5683da;
+  --color-ember: #ff8964;
+  --color-violet: #9984d8;
+  --color-mint: #3fcb7f;
+  --color-crit: #e5484d;
+  --color-high: #f76b15;
+  --color-med: #ffc53d;
+  --color-low: #5683da;
+  --color-info: #95979e;
+  --color-on-iris: #ffffff;
+  --color-on-white: #090a0c;
+  --color-beam-end: #ffffff;
+  --color-scrim: rgb(0 0 0 / 0.62);
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: Sora, Inter, sans-serif;
+  --radius-input: 6px;
+  --radius-card: 12px;
+  --radius-pill: 9999px;
+  --shadow-pop: 0 18px 48px -12px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+
+:root[data-theme="light"] {
+  --color-void: #ffffff;
+  --color-card: #f6f6f6;
+  --color-raise: #ececec;
+  --color-line: #d1d1d1;
+  --color-input: #c2c4c9;
+  --color-control: #8b8d93;
+  --color-t1: #090a0c;
+  --color-t2: #4a4b50;
+  --color-t3: #6b6d73;
+  --color-beam-end: #090a0c;
+  --color-scrim: rgb(9 10 12 / 0.5);
+  --shadow-pop: 0 18px 48px -12px rgb(9 10 12 / 0.35), 0 0 0 1px rgb(9 10 12 / 0.04);
+  --color-med: #b07d00;
+  --color-mint: #1f9d5c;
+  --color-ember: #e0603a;
+}

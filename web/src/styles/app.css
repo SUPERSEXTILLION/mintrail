@@ -1,0 +1,68 @@
+@import "./tokens.css";
+
+body {
+  background: var(--color-void);
+  color: var(--color-t1);
+  font: 400 14px/1.5 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+/* Sign-in and landing aurora beam, matching Kavach aesthetic */
+.beam {
+  position: absolute;
+  left: 30%;
+  top: -10%;
+  width: 18%;
+  height: 120%;
+  filter: blur(44px);
+  transform: skewX(-8deg);
+  opacity: 0.85;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-iris) 55%, transparent) 30%,
+    color-mix(in srgb, var(--color-ember) 60%, transparent) 70%,
+    color-mix(in srgb, var(--color-beam-end) 50%, transparent) 100%
+  );
+}
+
+.sunburst {
+  position: absolute;
+  left: 22%;
+  bottom: -180px;
+  width: 520px;
+  height: 360px;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-ember) 45%, transparent),
+    transparent 70%
+  );
+}
+
+.brand-mark {
+  background: conic-gradient(from 200deg, var(--color-iris), var(--color-ember), var(--color-iris));
+}
+
+.avatar {
+  background: linear-gradient(135deg, var(--color-iris), var(--color-violet));
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.28s ease-out both;
+}

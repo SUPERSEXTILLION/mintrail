@@ -1,0 +1,218 @@
+import type {
+  AccountItem,
+  AccountsSummary,
+  AiCostsData,
+  AuthConfig,
+  CategoryItem,
+  MerchantRuleItem,
+  OverviewData,
+  RecurringItem,
+  ReviewQueueData,
+  StatementImportItem,
+  TransactionItem,
+  UserProfile,
+  UserSettingsData,
+} from "../lib/types";
+
+export function isFixtureMode(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("fixtures") === "1";
+}
+
+export const FIXTURE_AUTH_CONFIG: AuthConfig = {
+  app_name: "Kosh",
+  auth_mode: "google_oauth",
+  show_public_landing: true,
+  needs_setup: false,
+  google_configured: true,
+};
+
+export const FIXTURE_USER: UserProfile = {
+  id: 1,
+  email: "demo.owner@example.com",
+  display_name: "Demo Owner",
+  avatar_url: null,
+  default_currency: "INR",
+  fy_start_month: 4,
+  auto_purge_files: false,
+  cash_withdrawal_as_expense: false,
+};
+
+export const FIXTURE_CATEGORIES: CategoryItem[] = [
+  { id: 1, parent_id: null, name: "Food & Dining", kind: "expense", icon: "utensils", color_token: "ember", is_system: true },
+  { id: 2, parent_id: null, name: "Groceries", kind: "expense", icon: "shopping-cart", color_token: "mint", is_system: true },
+  { id: 3, parent_id: null, name: "Utilities & Bills", kind: "expense", icon: "zap", color_token: "med", is_system: true },
+  { id: 4, parent_id: null, name: "Shopping & Apparel", kind: "expense", icon: "bag", color_token: "violet", is_system: true },
+  { id: 5, parent_id: null, name: "Transport & Fuel", kind: "expense", icon: "car", color_token: "iris", is_system: true },
+  { id: 6, parent_id: null, name: "Subscriptions & Software", kind: "expense", icon: "repeat", color_token: "iris", is_system: true },
+  { id: 7, parent_id: null, name: "Healthcare & Pharmacy", kind: "expense", icon: "heart", color_token: "crit", is_system: true },
+  { id: 8, parent_id: null, name: "Salary & Payroll", kind: "income", icon: "wallet", color_token: "mint", is_system: true },
+  { id: 9, parent_id: null, name: "Investments & Savings", kind: "investment", icon: "pie-chart", color_token: "violet", is_system: true },
+  { id: 10, parent_id: null, name: "Self Transfer", kind: "transfer", icon: "arrow-left-right", color_token: "iris", is_system: true },
+];
+
+export const FIXTURE_ACCOUNTS: { items: AccountItem[]; summary: AccountsSummary } = {
+  items: [
+    { id: 1, name: "Kotak 811 Savings", kind: "savings", institution: "Kotak Mahindra", account_mask: "1187", currency: "INR", is_liability: false, current_balance_minor: 4826010, balance_as_of: "2026-03-31", metadata: {}, is_archived: false, pending_links: 0 },
+    { id: 2, name: "SBI Primary Savings", kind: "savings", institution: "State Bank of India", account_mask: "4749", currency: "INR", is_liability: false, current_balance_minor: 3341469, balance_as_of: "2026-03-31", metadata: {}, is_archived: false, pending_links: 0 },
+    { id: 3, name: "HDFC Savings", kind: "savings", institution: "HDFC Bank", account_mask: "4236", currency: "INR", is_liability: false, current_balance_minor: 43137, balance_as_of: "2026-03-31", metadata: {}, is_archived: false, pending_links: 0 },
+    { id: 4, name: "Cash Wallet", kind: "cash_wallet", institution: "Cash", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 420000, balance_as_of: "2026-03-31", metadata: {}, is_archived: false, pending_links: 0 },
+    { id: 5, name: "HDFC Millennia CC", kind: "credit_card", institution: "HDFC Bank", account_mask: "8853", currency: "INR", is_liability: true, current_balance_minor: 1450000, balance_as_of: "2026-03-31", metadata: { limit_minor: 20000000 }, is_archived: false, pending_links: 0 },
+    { id: 6, name: "SBI Term Deposit STDR", kind: "fd", institution: "State Bank of India", account_mask: "1012", currency: "INR", is_liability: false, current_balance_minor: 39000000, balance_as_of: "2026-03-31", metadata: { principal_minor: 39000000, interest_rate_bps: 710, maturity_date: "2026-08-01" }, is_archived: false, pending_links: 1 },
+    { id: 7, name: "SBI Monthly RD", kind: "rd", institution: "State Bank of India", account_mask: "5577", currency: "INR", is_liability: false, current_balance_minor: 5000000, balance_as_of: "2026-03-31", metadata: { installment_minor: 1000000, interest_rate_bps: 680 }, is_archived: false, pending_links: 0 },
+    { id: 8, name: "Groww Equity SIPs", kind: "mutual_fund", institution: "Groww", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 18500000, balance_as_of: "2026-03-31", metadata: { invested_minor: 15800000 }, is_archived: false, pending_links: 0 },
+    { id: 9, name: "EPF Account", kind: "epf", institution: "EPFO", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 24200000, balance_as_of: "2026-03-31", metadata: { interest_rate_bps: 825 }, is_archived: false, pending_links: 0 },
+    { id: 10, name: "24K Physical & Scheme Gold", kind: "gold", institution: "Offline Vault", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 19500000, balance_as_of: "2026-03-31", metadata: { weight_grams: 26, purity_karat: 24, manual_rate_per_gram_minor: 750000 }, is_archived: false, pending_links: 1 },
+    { id: 11, name: "Family Chit Group", kind: "chit", institution: "Local Organizer", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 7200000, balance_as_of: "2026-03-31", metadata: { total_pot_minor: 12000000, monthly_installment_minor: 600000, tenure_months: 20, paid_months: 12 }, is_archived: false, pending_links: 0 },
+    { id: 12, name: "Course EMI Loan", kind: "loan", institution: "Aditya Birla Finance", account_mask: "", currency: "INR", is_liability: true, current_balance_minor: 6776000, balance_as_of: "2026-03-31", metadata: { emi_minor: 677600, interest_rate_bps: 1100 }, is_archived: false, pending_links: 0 },
+  ],
+  summary: {
+    total_assets_minor: 122030616,
+    total_liabilities_minor: 8226000,
+    net_worth_minor: 113804616,
+    liquid_minor: 8630616,
+    fixed_income_minor: 44000000,
+    market_minor: 18500000,
+    offline_retirement_minor: 50900000,
+    liabilities_minor: 8226000,
+  },
+};
+
+export const FIXTURE_OVERVIEW: OverviewData = {
+  range: { label: "1M", from: "2026-03-01", to: "2026-03-31", bucket: "day" },
+  kpis: {
+    net_worth_minor: 113804616,
+    total_assets_minor: 122030616,
+    total_liabilities_minor: 8226000,
+    inflow_minor: 7466100,
+    true_spend_minor: 2845000,
+    refunds_minor: 187600,
+    net_savings_minor: 4621100,
+    savings_rate_pct: 61.9,
+    investments_minor: 2200000,
+    transfers_minor: 5050000,
+    cash_withdrawals_minor: 1100000,
+    prev: {
+      inflow_minor: 7456100,
+      true_spend_minor: 3214000,
+      net_savings_minor: 4242100,
+      savings_rate_pct: 56.9,
+      investments_minor: 1800000,
+    },
+  },
+  trend: [
+    { bucket: "2026-03-01", inflow_minor: 7466100, outflow_minor: 485000, net_minor: 6981100, investment_minor: 1000000 },
+    { bucket: "2026-03-07", inflow_minor: 0, outflow_minor: 312000, net_minor: -312000, investment_minor: 600000 },
+    { bucket: "2026-03-14", inflow_minor: 0, outflow_minor: 768000, net_minor: -768000, investment_minor: 600000 },
+    { bucket: "2026-03-21", inflow_minor: 0, outflow_minor: 540000, net_minor: -540000, investment_minor: 0 },
+    { bucket: "2026-03-28", inflow_minor: 0, outflow_minor: 740000, net_minor: -740000, investment_minor: 0 },
+  ],
+  categories: [
+    { category_id: 1, name: "Food & Dining", color_token: "ember", amount_minor: 812000, count: 24 },
+    { category_id: 2, name: "Groceries", color_token: "mint", amount_minor: 648000, count: 19 },
+    { category_id: 4, name: "Shopping & Apparel", color_token: "violet", amount_minor: 590000, count: 6 },
+    { category_id: 3, name: "Utilities & Bills", color_token: "med", amount_minor: 342000, count: 5 },
+    { category_id: 5, name: "Transport & Fuel", color_token: "iris", amount_minor: 285000, count: 7 },
+    { category_id: 6, name: "Subscriptions & Software", color_token: "iris", amount_minor: 168000, count: 4 },
+  ],
+  top_merchants: [
+    { merchant: "Swiggy Food & Dineout", amount_minor: 412000, count: 11, category: "Food & Dining" },
+    { merchant: "Blinkit", amount_minor: 389000, count: 7, category: "Groceries" },
+    { merchant: "The Souled Store", amount_minor: 325000, count: 2, category: "Shopping & Apparel" },
+    { merchant: "Lenskart", amount_minor: 310000, count: 1, category: "Shopping & Apparel" },
+    { merchant: "BP Petrol Pump", amount_minor: 158000, count: 4, category: "Transport & Fuel" },
+  ],
+  heatmap: Array.from({ length: 28 }, (_, i) => ({
+    date: `2026-03-${String(i + 1).padStart(2, "0")}`,
+    amount_minor: ((i * 73913) % 240000) + 18000,
+  })),
+  recurring_summary: {
+    active_count: 6,
+    monthly_commitment_minor: 2158400,
+    upcoming: [
+      { id: 1, merchant_clean: "SBI Monthly RD", cadence: "monthly", typical_amount_minor: 1000000, next_expected_date: "2026-04-15", price_changed: false },
+      { id: 2, merchant_clean: "Course EMI", cadence: "monthly", typical_amount_minor: 677600, next_expected_date: "2026-04-05", price_changed: false },
+      { id: 3, merchant_clean: "Claude AI Subscription", cadence: "monthly", typical_amount_minor: 214700, next_expected_date: "2026-04-02", price_changed: true },
+      { id: 4, merchant_clean: "LIC Premium", cadence: "monthly", typical_amount_minor: 172500, next_expected_date: "2026-04-07", price_changed: false },
+    ],
+  },
+  meta: {
+    needs_review_count: 14,
+    account_count: 12,
+    transaction_count: 184,
+  },
+};
+
+export const FIXTURE_TRANSACTIONS: TransactionItem[] = [
+  { id: 101, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-31", txn_time: "22:16", direction: "debit", amount_minor: 17500, running_balance_minor: 4862110, txn_type: "expense", raw_narration: "UPI/SWIGGY/645607190912/Paid via CRED", merchant_clean: "Swiggy", enrichment_title: "Swiggy Food", upi_remark: "Paid via CRED", payment_channel: "upi", utr_ref: "609070479048", category_id: 1, category_name: "Food & Dining", category_color: "ember", categorized_by: "ai", confidence: 0.97, needs_review: false, transfer_group_id: null, linked_asset_account_id: null, notes: "" },
+  { id: 102, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-31", txn_time: "21:07", direction: "debit", amount_minor: 3553200, running_balance_minor: 4879610, txn_type: "transfer", raw_narration: "UPI/CRED Club/645603179244/payment on CRED", merchant_clean: "CRED Club", enrichment_title: "HDFC MILLENNIA 8853", upi_remark: "payment on CRED", payment_channel: "upi", utr_ref: "609064929482", category_id: 10, category_name: "Self Transfer", category_color: "iris", categorized_by: "ai", confidence: 0.94, needs_review: false, transfer_group_id: "trf-cc-1", linked_asset_account_id: 5, notes: "CRED coin discount delta 28 INR" },
+  { id: 103, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-31", txn_time: "09:10", direction: "credit", amount_minor: 7466100, running_balance_minor: 8432810, txn_type: "income", raw_narration: "MAR 2026 PAYROLL", merchant_clean: "Monthly Payroll", enrichment_title: null, upi_remark: "", payment_channel: "neft", utr_ref: "FCM260331", category_id: 8, category_name: "Salary & Payroll", category_color: "mint", categorized_by: "rule", confidence: 1.0, needs_review: false, transfer_group_id: null, linked_asset_account_id: null, notes: "" },
+  { id: 104, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-26", txn_time: "21:37", direction: "debit", amount_minor: 84000, running_balance_minor: 1463810, txn_type: "expense", raw_narration: "UPI/Blinkit/645119329882/PayviaRazorpay", merchant_clean: "Blinkit", enrichment_title: "Blinkit Groceries", upi_remark: "PayviaRazorpay", payment_channel: "upi", utr_ref: "608514647676", category_id: 2, category_name: "Groceries", category_color: "mint", categorized_by: "ai", confidence: 0.98, needs_review: false, transfer_group_id: null, linked_asset_account_id: null, notes: "" },
+  { id: 105, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-14", txn_time: "14:01", direction: "debit", amount_minor: 22000, running_balance_minor: 337485, txn_type: "expense", raw_narration: "UPI/BP Petrol Pump/643904346197/petrol", merchant_clean: "BP Petrol Pump", enrichment_title: null, upi_remark: "petrol", payment_channel: "upi", utr_ref: "607319576314", category_id: 5, category_name: "Transport & Fuel", category_color: "iris", categorized_by: "rule", confidence: 1.0, needs_review: false, transfer_group_id: null, linked_asset_account_id: null, notes: "" },
+  { id: 106, account_id: 2, account_name: "SBI Primary Savings", txn_date: "2026-03-01", txn_time: "09:13", direction: "credit", amount_minor: 4000000, running_balance_minor: 7678222, txn_type: "transfer", raw_narration: "DEP TFR UPI/CR/642622986378/SELF/saving", merchant_clean: "Self Transfer", enrichment_title: null, upi_remark: "saving", payment_channel: "upi", utr_ref: "642622986378", category_id: 10, category_name: "Self Transfer", category_color: "iris", categorized_by: "ai", confidence: 0.99, needs_review: false, transfer_group_id: "trf-self-1", linked_asset_account_id: null, notes: "" },
+  { id: 107, account_id: 1, account_name: "Kotak 811 Savings", txn_date: "2026-03-12", txn_time: "09:10", direction: "debit", amount_minor: 8000, running_balance_minor: 654085, txn_type: "expense", raw_narration: "UPI/LOCAL DAIRY VENDOR/643713960534/milk", merchant_clean: "Local Dairy Vendor", enrichment_title: null, upi_remark: "milk", payment_channel: "upi", utr_ref: "607152504544", category_id: null, category_name: "Uncategorized", category_color: "med", categorized_by: "ai", confidence: 0.52, needs_review: true, transfer_group_id: null, linked_asset_account_id: null, notes: "" },
+];
+
+export const FIXTURE_IMPORTS: StatementImportItem[] = [
+  { id: 1, account_id: 1, source_role: "canonical_ledger", provider: "Kotak Mahindra Bank", file_name: "kotak_fy25_26.pdf", file_format: "pdf", period_start: "2025-04-01", period_end: "2026-03-31", opening_balance_minor: 6227571, closing_balance_minor: 4826010, balance_verified: true, balance_delta_minor: 0, status: "completed", stage: "completed", progress_pct: 100, rows_inserted: 604, rows_skipped_dedup: 0, rows_flagged_review: 11, token_usage: { "gemini-4-argon": { input_tokens: 48200, output_tokens: 18400 }, "gemini-4-hydrogen": { input_tokens: 14200, output_tokens: 4100 } }, estimated_cost_usd: 0.0457, warnings: [], error_message: null, created_at: "2026-03-31T18:10:00Z" },
+  { id: 2, account_id: 2, source_role: "canonical_ledger", provider: "State Bank of India", file_name: "sbi_fy25_26.pdf", file_format: "pdf", period_start: "2025-04-01", period_end: "2026-03-31", opening_balance_minor: 4787149, closing_balance_minor: 3341469, balance_verified: true, balance_delta_minor: 0, status: "completed", stage: "completed", progress_pct: 100, rows_inserted: 295, rows_skipped_dedup: 0, rows_flagged_review: 3, token_usage: { "gemini-4-argon": { input_tokens: 52100, output_tokens: 14200 }, "gemini-4-neon": { input_tokens: 6400, output_tokens: 1800 } }, estimated_cost_usd: 0.0721, warnings: [], error_message: null, created_at: "2026-03-31T18:14:00Z" },
+  { id: 3, account_id: null, source_role: "enrichment", provider: "CRED", file_name: "cred_fy25_26.pdf", file_format: "pdf", period_start: "2025-04-01", period_end: "2026-03-31", opening_balance_minor: null, closing_balance_minor: null, balance_verified: true, balance_delta_minor: 0, status: "completed", stage: "completed", progress_pct: 100, rows_inserted: 612, rows_skipped_dedup: 18, rows_flagged_review: 0, token_usage: { "gemini-4-argon": { input_tokens: 84000, output_tokens: 21000 } }, estimated_cost_usd: 0.0588, warnings: [], error_message: null, created_at: "2026-03-31T18:20:00Z" },
+];
+
+export const FIXTURE_REVIEW_QUEUE: ReviewQueueData = {
+  merchant_groups: [
+    { merchant_clean: "Local Dairy Vendor", count: 18, total_amount_minor: 142800, sample_remarks: ["milk", "curd", "milk paneer"], sample_dates: ["2026-03-14", "2026-03-12", "2026-03-05"], suggested_category_id: 2, transaction_ids: [107] },
+    { merchant_clean: "Family Monthly Support", count: 12, total_amount_minor: 4800000, sample_remarks: ["march", "february", "jan 26"], sample_dates: ["2026-03-01", "2026-02-11", "2025-12-31"], suggested_category_id: null, transaction_ids: [108] },
+    { merchant_clean: "Razorpay Checkout", count: 4, total_amount_minor: 1141800, sample_remarks: ["PayviaRazorpay"], sample_dates: ["2026-03-31", "2026-03-01"], suggested_category_id: 4, transaction_ids: [109] },
+  ],
+  suggested_asset_links: [
+    { transaction_id: 201, txn_date: "2026-03-01", merchant_clean: "SBI Term Deposit", raw_narration: "WDL TFR Debit account for STDR 0044966270824", amount_minor: 5000000, direction: "debit", suggested_asset_account_id: 6, suggested_asset_name: "SBI Term Deposit STDR" },
+    { transaction_id: 202, txn_date: "2026-03-01", merchant_clean: "Gold Scheme Deposit", raw_narration: "UPI/SHREE SAI GOLD/saigold monthly", amount_minor: 1000000, direction: "debit", suggested_asset_account_id: 10, suggested_asset_name: "24K Physical & Scheme Gold" },
+  ],
+};
+
+export const FIXTURE_RECURRING: { monthly_commitment_minor: number; items: RecurringItem[] } = {
+  monthly_commitment_minor: 2158400,
+  items: [
+    { id: 1, merchant_clean: "Monthly Payroll", category_id: 8, category_name: "Salary & Payroll", direction: "credit", cadence: "monthly", typical_amount_minor: 7466100, last_amount_minor: 7466100, occurrence_count: 12, last_seen_date: "2026-03-31", next_expected_date: "2026-04-30", price_changed: false, status: "active" },
+    { id: 2, merchant_clean: "SBI Monthly RD", category_id: 9, category_name: "Investments & Savings", direction: "debit", cadence: "monthly", typical_amount_minor: 1000000, last_amount_minor: 1000000, occurrence_count: 5, last_seen_date: "2026-03-15", next_expected_date: "2026-04-15", price_changed: false, status: "active" },
+    { id: 3, merchant_clean: "Course EMI", category_id: 6, category_name: "Loan EMI", direction: "debit", cadence: "monthly", typical_amount_minor: 677600, last_amount_minor: 677600, occurrence_count: 11, last_seen_date: "2026-03-05", next_expected_date: "2026-04-05", price_changed: false, status: "active" },
+    { id: 4, merchant_clean: "Claude AI Subscription", category_id: 6, category_name: "Subscriptions & Software", direction: "debit", cadence: "monthly", typical_amount_minor: 185000, last_amount_minor: 214731, occurrence_count: 4, last_seen_date: "2026-03-02", next_expected_date: "2026-04-02", price_changed: true, status: "active" },
+    { id: 5, merchant_clean: "LIC Premium", category_id: 9, category_name: "Insurance", direction: "debit", cadence: "monthly", typical_amount_minor: 172500, last_amount_minor: 172500, occurrence_count: 12, last_seen_date: "2026-03-07", next_expected_date: "2026-04-07", price_changed: false, status: "active" },
+    { id: 6, merchant_clean: "Bangalore Water (BWSSB)", category_id: 3, category_name: "Utilities & Bills", direction: "debit", cadence: "monthly", typical_amount_minor: 58500, last_amount_minor: 58500, occurrence_count: 9, last_seen_date: "2026-02-20", next_expected_date: "2026-03-22", price_changed: false, status: "active" },
+  ],
+};
+
+export const FIXTURE_RULES: MerchantRuleItem[] = [
+  { id: 1, match_field: "merchant_clean", match_type: "contains", pattern: "Swiggy", category_id: 1, txn_type_override: null, linked_asset_account_id: null, priority: 100, created_from_review: false },
+  { id: 2, match_field: "upi_remark", match_type: "contains", pattern: "petrol", category_id: 5, txn_type_override: null, linked_asset_account_id: null, priority: 100, created_from_review: true },
+];
+
+export const FIXTURE_SETTINGS: UserSettingsData = {
+  default_currency: "INR",
+  fy_start_month: 4,
+  auto_purge_files: false,
+  cash_withdrawal_as_expense: false,
+  models: {
+    fast: "gemini-4-hydrogen",
+    vision: "gemini-4-argon",
+    reconciler: "gemini-4-carbon",
+    advisor: "gemini-4-neon",
+  },
+  gemini_configured: true,
+};
+
+export const FIXTURE_AI_COSTS: AiCostsData = {
+  total_estimated_cost_usd: 0.1766,
+  import_count: 3,
+  by_model: {
+    "gemini-4-argon": { input_tokens: 184300, output_tokens: 53600 },
+    "gemini-4-hydrogen": { input_tokens: 14200, output_tokens: 4100 },
+    "gemini-4-neon": { input_tokens: 6400, output_tokens: 1800 },
+  },
+  recent: [
+    { id: 3, file_name: "cred_fy25_26.pdf", rows_inserted: 612, estimated_cost_usd: 0.0588, created_at: "2026-03-31T18:20:00Z" },
+    { id: 2, file_name: "sbi_fy25_26.pdf", rows_inserted: 295, estimated_cost_usd: 0.0721, created_at: "2026-03-31T18:14:00Z" },
+    { id: 1, file_name: "kotak_fy25_26.pdf", rows_inserted: 604, estimated_cost_usd: 0.0457, created_at: "2026-03-31T18:10:00Z" },
+  ],
+};

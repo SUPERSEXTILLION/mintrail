@@ -1,0 +1,97 @@
+import {
+  FIXTURE_ACCOUNTS,
+  FIXTURE_AI_COSTS,
+  FIXTURE_AUTH_CONFIG,
+  FIXTURE_CATEGORIES,
+  FIXTURE_IMPORTS,
+  FIXTURE_OVERVIEW,
+  FIXTURE_RECURRING,
+  FIXTURE_REVIEW_QUEUE,
+  FIXTURE_RULES,
+  FIXTURE_SETTINGS,
+  FIXTURE_TRANSACTIONS,
+  FIXTURE_USER,
+  isFixtureMode,
+} from "../dev/fixtures";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function fixtureResponse(path: string, method: string, body?: unknown): unknown {
+  const clean = path.split("?")[0];
+  if (clean === "/api/v1/auth/config") return FIXTURE_AUTH_CONFIG;
+  if (clean === "/api/v1/auth/me") {
+    const signedOut = new URLSearchParams(window.location.search).get("signedout") === "1";
+    if (signedOut) throw new ApiError(401, "Authentication required");
+    return FIXTURE_USER;
+  }
+  if (clean === "/api/v1/overview") return FIXTURE_OVERVIEW;
+  if (clean === "/api/v1/accounts" && method === "GET") return FIXTURE_ACCOUNTS;
+  if (clean === "/api/v1/categories" && method === "GET") return { items: FIXTURE_CATEGORIES };
+  if (clean === "/api/v1/rules" && method === "GET") return { items: FIXTURE_RULES };
+  if (clean === "/api/v1/transactions" && method === "GET") {
+    return { total: FIXTURE_TRANSACTIONS.length, limit: 100, offset: 0, items: FIXTURE_TRANSACTIONS };
+  }
+  if (clean === "/api/v1/imports" && method === "GET") return { items: FIXTURE_IMPORTS };
+  if (clean === "/api/v1/review-queue" && method === "GET") return FIXTURE_REVIEW_QUEUE;
+  if (clean === "/api/v1/recurring" && method === "GET") return FIXTURE_RECURRING;
+  if (clean === "/api/v1/settings" && method === "GET") return FIXTURE_SETTINGS;
+  if (clean === "/api/v1/settings/ai-costs" && method === "GET") return FIXTURE_AI_COSTS;
+  if (clean === "/api/v1/advisor/ask" && method === "POST") {
+    return {
+      answer:
+        "Your March savings rate improved to 61.9% (+5.0 pts vs prior month). Food & Dining (₹8,120) and Groceries (₹6,480) were your top discretionary categories, while ₹22,000 flowed into RD, Gold, and Chit investments.",
+      model: "gemini-4-neon",
+      estimated_cost_usd: 0.0021,
+    };
+  }
+  if (method !== "GET") {
+    return { ok: true, id: Date.now(), ...(typeof body === "object" && body ? body : {}) };
+  }
+  return {};
+}
+
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; formData?: FormData } = {},
+): Promise<T> {
+  const method = options.method ?? "GET";
+  if (isFixtureMode()) {
+    return fixtureResponse(path, method, options.body) as T;
+  }
+
+  const headers: Record<string, string> = {};
+  let reqBody: BodyInit | undefined;
+  if (options.formData) {
+    reqBody = options.formData;
+  } else if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    reqBody = JSON.stringify(options.body);
+  }
+
+  const resp = await fetch(path, {
+    method,
+    headers,
+    body: reqBody,
+    credentials: "include",
+  });
+
+  if (!resp.ok) {
+    let msg = `Request failed (${resp.status})`;
+    try {
+      const data = await resp.json();
+      if (data?.detail) msg = String(data.detail);
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new ApiError(resp.status, msg);
+  }
+
+  if (resp.status === 204) return undefined as T;
+  return (await resp.json()) as T;
+}
