@@ -13,28 +13,78 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 }
 
 export const RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2 focus-visible:ring-offset-void";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-abyss";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+/** Geometric isometric cube mark in Modal phosphor green gradient (zero hex literals). */
+export function KoshLogoMark({ className = "size-7" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden
+    >
+      <polygon
+        points="16,2 29,9.5 16,17 3,9.5"
+        style={{ fill: "var(--color-lime)" }}
+      />
+      <polygon
+        points="3,9.5 16,17 16,30 3,22.5"
+        style={{ fill: "var(--color-emerald)" }}
+      />
+      <polygon
+        points="29,9.5 16,17 16,30 29,22.5"
+        style={{ fill: "var(--color-emerald-deep)" }}
+      />
+      <polyline
+        points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5 16,2"
+        strokeWidth="1"
+        style={{ stroke: "var(--color-t1)", strokeOpacity: 0.35 }}
+      />
+    </svg>
+  );
+}
+
+export function Eyebrow({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx("eyebrow", className)}>{children}</div>;
+}
+
+export type ButtonVariant =
+  | "accent"
+  | "primary"
+  | "engraved"
+  | "secondary"
+  | "ghost"
+  | "chalk"
+  | "danger";
 
 export function Button({
   variant = "secondary",
   size = "md",
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: "sm" | "md" }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: "sm" | "md" | "lg" }) {
   const styles: Record<ButtonVariant, string> = {
-    primary: "bg-iris text-on-iris border-transparent hover:brightness-110",
-    secondary: "bg-card text-t1 border-line hover:bg-raise hover:border-input",
-    ghost: "bg-transparent text-t2 border-transparent hover:bg-raise hover:text-t1",
-    danger: "bg-crit/15 text-crit border-crit/30 hover:bg-crit/25",
+    accent: "rounded-pill bg-lime text-on-lime border-transparent hover:brightness-95",
+    primary: "rounded-button bg-signal text-on-signal border-transparent tracking-[0.03em] hover:brightness-95",
+    engraved: "rounded-button bg-ground text-t1 border-t1/75 hover:border-t1 hover:bg-raise",
+    secondary: "rounded-button bg-card text-t1 border-circuit hover:border-t1/60 hover:bg-raise",
+    ghost: "rounded-button bg-transparent text-t2 border-line hover:border-circuit hover:text-t1",
+    chalk: "rounded-pill bg-chalk text-on-chalk border-transparent tracking-[0.04em] hover:opacity-90",
+    danger: "rounded-button bg-crit/10 text-crit border-crit/35 hover:bg-crit/20",
+  };
+  const sizes: Record<"sm" | "md" | "lg", string> = {
+    sm: "h-8 px-3 text-xs",
+    md: "h-10 px-4 text-[13px]",
+    lg: "h-11 px-6 text-sm",
   };
   return (
     <button
       {...rest}
       className={cx(
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-input border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3.5 text-[13px]",
+        "t-ui inline-flex cursor-pointer items-center justify-center gap-2 border font-medium disabled:cursor-not-allowed disabled:opacity-45",
+        sizes[size],
         styles[variant],
         RING,
         className,
@@ -44,25 +94,36 @@ export function Button({
 }
 
 export function Card({
+  eyebrow,
   title,
   subtitle,
   action,
+  signal = false,
   className,
   children,
 }: {
+  eyebrow?: string;
   title?: string;
   subtitle?: string;
   action?: ReactNode;
+  signal?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={cx("rounded-card border border-line bg-card p-5", className)}>
-      {(title || action) && (
-        <header className="mb-4 flex items-start justify-between gap-3">
+    <section
+      className={cx(
+        "t-ui rounded-card border bg-card p-6",
+        signal ? "border-signal" : "border-line",
+        className,
+      )}
+    >
+      {(eyebrow || title || action) && (
+        <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {title && <h2 className="display text-[15px] font-medium text-t1">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-xs text-t3">{subtitle}</p>}
+            {eyebrow && <Eyebrow className="mb-1.5">{eyebrow}</Eyebrow>}
+            {title && <h2 className="display text-[17px] font-medium text-t1">{title}</h2>}
+            {subtitle && <p className="mt-1 text-xs text-ash">{subtitle}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </header>
@@ -72,36 +133,72 @@ export function Card({
   );
 }
 
+/** Modal-style code / terminal window card with traffic-light dots and hairline Circuit Border. */
+export function TerminalCard({
+  title,
+  status,
+  className,
+  children,
+}: {
+  title: string;
+  status?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={cx("overflow-hidden rounded-[14px] border border-circuit bg-ground", className)}>
+      <div className="flex items-center justify-between border-b border-divider bg-raise/70 px-4 py-2.5">
+        <div className="flex items-center gap-1.5" aria-hidden>
+          <span className="size-2 rounded-pill bg-crit/70" />
+          <span className="size-2 rounded-pill bg-med/75" />
+          <span className="size-2 rounded-pill bg-signal/80" />
+        </div>
+        <div className="flex items-center gap-2.5">
+          {status}
+          <span className="mono text-[11px] uppercase tracking-[0.06em] text-moss-70">{title}</span>
+        </div>
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
 export function PageHeader({
+  eyebrow,
   title,
   subtitle,
   actions,
 }: {
+  eyebrow?: string;
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="display text-2xl font-medium tracking-[-0.03em] text-t1">{title}</h1>
-        {subtitle && <p className="mt-1 text-[13px] text-t3">{subtitle}</p>}
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-divider pb-6">
+      <div className="min-w-0">
+        {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
+        <h1 className="display text-[28px] leading-[1.1] font-normal tracking-[-0.02em] text-t1 sm:text-[32px]">
+          {title}
+        </h1>
+        {subtitle && <div className="mt-2 text-[13px] text-t2">{subtitle}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }
 
-export type Tone = "iris" | "mint" | "ember" | "violet" | "med" | "crit" | "info";
+export type Tone = "live" | "iris" | "mint" | "ember" | "violet" | "med" | "crit" | "info";
 
 const BADGE_TONES: Record<Tone, string> = {
-  iris: "bg-iris/15 text-iris border-iris/30",
-  mint: "bg-mint/15 text-mint border-mint/30",
-  ember: "bg-ember/15 text-ember border-ember/30",
-  violet: "bg-violet/15 text-violet border-violet/30",
-  med: "bg-med/15 text-med border-med/30",
-  crit: "bg-crit/15 text-crit border-crit/30",
-  info: "bg-raise text-t2 border-line",
+  live: "bg-lime text-on-lime border-transparent",
+  iris: "bg-lime/12 text-lime border-circuit",
+  mint: "bg-signal/12 text-signal border-signal/35",
+  ember: "bg-ember/12 text-ember border-ember/35",
+  violet: "bg-raise text-moss-80 border-circuit",
+  med: "bg-med/12 text-med border-med/35",
+  crit: "bg-crit/12 text-crit border-crit/35",
+  info: "bg-line text-chalk border-line",
 };
 
 export function Badge({
@@ -116,7 +213,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-medium tracking-[0.03em] whitespace-nowrap",
         BADGE_TONES[tone],
         className,
       )}
@@ -127,7 +224,7 @@ export function Badge({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx("animate-pulse rounded-card bg-raise", className)} />;
+  return <div className={cx("animate-pulse rounded-card border border-line bg-card", className)} />;
 }
 
 export function EmptyState({
@@ -140,22 +237,22 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-card/50 px-6 py-10 text-center">
-      <p className="display text-sm font-medium text-t1">{title}</p>
-      <p className="mt-1 max-w-md text-xs text-t3">{body}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-circuit bg-ground/60 px-6 py-12 text-center">
+      <p className="display text-base font-medium text-t1">{title}</p>
+      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-t2">{body}</p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {
   return (
-    <div className="rounded-card border border-crit/40 bg-crit/10 p-5 text-sm text-t1">
-      <p className="font-medium text-crit">Something went wrong</p>
-      <p className="mt-1 text-xs text-t2">{message}</p>
+    <div className="rounded-card border border-crit/40 bg-terminal-warm p-5 text-sm text-t1">
+      <div className="eyebrow text-crit">System Error</div>
+      <p className="mt-1.5 text-xs text-t1">{message}</p>
       {retry && (
-        <Button size="sm" className="mt-3" onClick={retry}>
-          Try again
+        <Button size="sm" variant="engraved" className="mt-4" onClick={retry}>
+          Retry request
         </Button>
       )}
     </div>
@@ -170,7 +267,7 @@ export function TextInput({
     <input
       {...rest}
       className={cx(
-        "h-9 w-full rounded-input border border-line bg-void px-3 text-[13px] text-t1 placeholder:text-t3 transition-colors hover:border-input focus:border-iris",
+        "t-ui h-10 w-full rounded-input border border-line bg-abyss px-3.5 text-[13px] text-chalk placeholder:text-t3 hover:border-circuit focus:border-signal",
         RING,
         className,
       )}
@@ -189,7 +286,9 @@ export function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-xs font-medium text-t2">{label}</span>
+      <span className="block text-[11px] font-medium uppercase tracking-[0.05em] text-moss-70">
+        {label}
+      </span>
       {children}
       {hint && <span className="block text-[11px] text-t3">{hint}</span>}
     </label>
@@ -218,31 +317,31 @@ export function Select({
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
         className={cx(
-          "inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-input border border-line bg-void px-3 text-[13px] text-t1 transition-colors hover:border-input",
+          "t-ui inline-flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-input border border-line bg-abyss px-3.5 text-[13px] text-t1 hover:border-circuit",
           RING,
           className,
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
         <SelectPrimitive.Icon>
-          <ChevronDown className="size-3.5 text-t3" />
+          <ChevronDown className="size-3.5 text-moss-70" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
           position="popper"
-          sideOffset={4}
-          className="z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-card border border-line bg-card p-1 shadow-[var(--shadow-pop)]"
+          sideOffset={6}
+          className="z-50 max-h-64 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-card border border-circuit bg-ground p-1 shadow-[var(--shadow-pop)]"
         >
           <SelectPrimitive.Viewport>
             {options.map((o) => (
               <SelectPrimitive.Item
                 key={o.value}
                 value={o.value}
-                className="relative flex cursor-pointer items-center rounded-input py-1.5 pr-3 pl-7 text-[13px] text-t1 outline-none select-none data-[highlighted]:bg-raise"
+                className="t-ui relative flex cursor-pointer items-center rounded-input py-2 pr-3 pl-7 text-[13px] text-t1 outline-none select-none data-[highlighted]:bg-raise"
               >
                 <SelectPrimitive.ItemIndicator className="absolute left-2 inline-flex items-center">
-                  <Check className="size-3.5 text-iris" />
+                  <Check className="size-3.5 text-signal" />
                 </SelectPrimitive.ItemIndicator>
                 <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
               </SelectPrimitive.Item>
@@ -269,15 +368,15 @@ export function Switch({
       onCheckedChange={onCheckedChange}
       aria-label={ariaLabel}
       className={cx(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border transition-colors",
-        checked ? "border-iris bg-iris" : "border-control bg-raise",
+        "t-ui relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-pill border",
+        checked ? "border-signal bg-signal" : "border-circuit bg-ground",
         RING,
       )}
     >
       <SwitchPrimitive.Thumb
         className={cx(
-          "block size-3.5 rounded-pill bg-t1 transition-transform",
-          checked ? "translate-x-4" : "translate-x-0.5",
+          "block size-3.5 rounded-pill transition-transform duration-200",
+          checked ? "translate-x-5 bg-on-signal" : "translate-x-0.5 bg-t1",
         )}
       />
     </SwitchPrimitive.Root>
@@ -299,13 +398,13 @@ export function Checkbox({
         checked={checked}
         onCheckedChange={(v) => onCheckedChange(v === true)}
         className={cx(
-          "grid size-4 place-items-center rounded-[4px] border transition-colors",
-          checked ? "border-iris bg-iris text-on-iris" : "border-control bg-void",
+          "t-ui grid size-4 place-items-center rounded-[4px] border",
+          checked ? "border-signal bg-signal text-on-signal" : "border-circuit bg-abyss",
           RING,
         )}
       >
         <CheckboxPrimitive.Indicator>
-          <Check className="size-3" />
+          <Check className="size-3 stroke-[2.5]" />
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
       <span>{label}</span>
@@ -330,15 +429,15 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
-      className="inline-flex flex-wrap items-center gap-0.5 rounded-pill border border-line bg-card p-0.5"
+      className="inline-flex flex-wrap items-center gap-0.5 rounded-pill border border-line bg-card p-1"
     >
       {options.map(([optVal, optLabel]) => (
         <ToggleGroup.Item
           key={optVal}
           value={optVal}
           className={cx(
-            "cursor-pointer rounded-pill px-2.5 py-1 text-xs font-medium transition-colors",
-            value === optVal ? "bg-iris text-on-iris" : "text-t2 hover:text-t1",
+            "t-ui cursor-pointer rounded-pill px-3 py-1 text-xs font-medium tracking-[0.04em]",
+            value === optVal ? "bg-signal text-on-signal" : "text-ash hover:text-t1",
             RING,
           )}
         >
@@ -350,44 +449,48 @@ export function SegmentedControl<T extends string>({
 }
 
 export const Tabs = TabsPrimitive;
+export const Popover = PopoverPrimitive;
 
 export function Sheet({
   open,
   onOpenChange,
   title,
   description,
+  eyebrow,
   children,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   title: string;
   description?: string;
+  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--color-scrim)] backdrop-blur-[2px]" />
-        <DialogPrimitive.Content className="fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-card p-6 shadow-[var(--shadow-pop)] outline-none">
-          <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--color-scrim)] backdrop-blur-[4px]" />
+        <DialogPrimitive.Content className="fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l border-circuit bg-ground p-6 outline-none">
+          <div className="flex items-start justify-between gap-3 border-b border-divider pb-4">
             <div>
+              {eyebrow && <Eyebrow className="mb-1">{eyebrow}</Eyebrow>}
               <DialogPrimitive.Title className="display text-lg font-medium text-t1">
                 {title}
               </DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="mt-0.5 text-xs text-t3">
+                <DialogPrimitive.Description className="mt-1 text-xs text-t2">
                   {description}
                 </DialogPrimitive.Description>
               )}
             </div>
             <DialogPrimitive.Close
               aria-label="Close panel"
-              className={cx("rounded-input p-1.5 text-t3 hover:bg-raise hover:text-t1", RING)}
+              className={cx("t-ui rounded-input border border-line p-1.5 text-t2 hover:border-circuit hover:text-t1", RING)}
             >
               <X className="size-4" />
             </DialogPrimitive.Close>
           </div>
-          <div className="mt-4 flex-1 overflow-y-auto pr-1">{children}</div>
+          <div className="mt-5 flex-1 overflow-y-auto pr-1">{children}</div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -455,14 +558,14 @@ export function DateRangePopover({
         <button
           type="button"
           className={cx(
-            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium transition-colors",
+            "t-ui inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium tracking-[0.03em]",
             active
-              ? "border-iris bg-iris/15 text-t1"
-              : "border-line bg-card text-t2 hover:border-input hover:text-t1",
+              ? "border-signal bg-signal/15 text-t1"
+              : "border-line bg-card text-ash hover:border-circuit hover:text-t1",
             RING,
           )}
         >
-          <CalendarIcon className="size-3.5 text-iris" />
+          <CalendarIcon className="size-3.5 text-signal" />
           <span>{active && from && to ? `${from} to ${to}` : "Custom"}</span>
         </button>
       </PopoverPrimitive.Trigger>
@@ -470,14 +573,14 @@ export function DateRangePopover({
         <PopoverPrimitive.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-72 rounded-card border border-line bg-card p-3.5 shadow-[var(--shadow-pop)]"
+          className="z-50 w-72 rounded-card border border-circuit bg-ground p-4 shadow-[var(--shadow-pop)]"
         >
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => stepMonth(-1)}
-              className="rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
+              className="t-ui rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -486,12 +589,12 @@ export function DateRangePopover({
               type="button"
               aria-label="Next month"
               onClick={() => stepMonth(1)}
-              className="rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
+              className="t-ui rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] text-t3">
+          <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] uppercase tracking-[0.05em] text-t3">
             {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -509,11 +612,11 @@ export function DateRangePopover({
                   type="button"
                   onClick={() => pickDay(iso)}
                   className={cx(
-                    "h-7 cursor-pointer rounded-input text-xs tabular-nums transition-colors",
+                    "t-ui mono h-7 cursor-pointer rounded-input text-xs",
                     isEdge
-                      ? "bg-iris font-medium text-on-iris"
+                      ? "bg-signal font-medium text-on-signal"
                       : inBetween
-                        ? "bg-iris/20 text-t1"
+                        ? "bg-signal/18 text-t1"
                         : "text-t2 hover:bg-raise hover:text-t1",
                   )}
                 >
@@ -522,8 +625,8 @@ export function DateRangePopover({
               );
             })}
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5">
-            <span className="text-[11px] text-t3 tabular-nums">
+          <div className="mt-3 flex items-center justify-between border-t border-divider pt-3">
+            <span className="mono text-[11px] text-t3">
               {draftFrom || "Start"} .. {draftTo || "End"}
             </span>
             <Button

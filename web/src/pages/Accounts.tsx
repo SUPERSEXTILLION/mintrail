@@ -14,6 +14,7 @@ import {
   Sheet,
   Skeleton,
   TextInput,
+  type Tone,
 } from "../components/kit";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/format";
@@ -34,12 +35,12 @@ const ACCOUNT_KIND_OPTIONS: { value: AccountKind; label: string }[] = [
   { value: "other_asset", label: "Other Offline Asset" },
 ];
 
-const GROUPS: { title: string; kinds: AccountKind[]; tone: "iris" | "mint" | "violet" | "med" | "crit" }[] = [
-  { title: "Liquid Banks & Cash", kinds: ["savings", "cash_wallet"], tone: "mint" },
-  { title: "Fixed Deposits & RDs", kinds: ["fd", "rd"], tone: "iris" },
-  { title: "Stocks, Mutual Funds & EPF", kinds: ["mutual_fund", "stock", "epf"], tone: "violet" },
-  { title: "Offline Wealth (Gold, Chits & Other)", kinds: ["gold", "chit", "other_asset"], tone: "med" },
-  { title: "Credit Cards & Loans (Liabilities)", kinds: ["credit_card", "loan"], tone: "crit" },
+const GROUPS: { eyebrow: string; title: string; kinds: AccountKind[]; tone: Tone }[] = [
+  { eyebrow: "Liquid", title: "Liquid Banks & Cash", kinds: ["savings", "cash_wallet"], tone: "mint" },
+  { eyebrow: "Fixed Income", title: "Fixed Deposits & RDs", kinds: ["fd", "rd"], tone: "iris" },
+  { eyebrow: "Market & Retirement", title: "Stocks, Mutual Funds & EPF", kinds: ["mutual_fund", "stock", "epf"], tone: "violet" },
+  { eyebrow: "Offline Vault", title: "Offline Wealth (Gold, Chits & Other)", kinds: ["gold", "chit", "other_asset"], tone: "med" },
+  { eyebrow: "Liabilities", title: "Credit Cards & Loans (Liabilities)", kinds: ["credit_card", "loan"], tone: "crit" },
 ];
 
 export default function AccountsPage() {
@@ -174,12 +175,13 @@ export default function AccountsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="Portfolio Registry · Assets & Liabilities"
         title="Accounts & Wealth"
-        subtitle="Track bank accounts, credit cards, FDs, RDs, stocks, mutual funds, EPF, gold, chits, and loans"
+        subtitle="Unified balance sheet across savings banks, cards, FDs, RDs, stocks, mutual funds, EPF, gold, chits, and loans"
         actions={
-          <Button variant="primary" onClick={openNew}>
+          <Button variant="accent" size="md" onClick={openNew}>
             <Plus className="size-4" />
             <span>Add Account / Asset</span>
           </Button>
@@ -191,7 +193,7 @@ export default function AccountsPage() {
       ) : loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28" />
+            <Skeleton key={i} className="h-32" />
           ))}
         </div>
       ) : (
@@ -202,13 +204,13 @@ export default function AccountsPage() {
                 label="Total Net Worth"
                 valueMinor={summary.net_worth_minor}
                 currency={currency}
-                dotColor="var(--color-iris)"
+                highlight
               />
               <KpiCard
                 label="Liquid Cash & Banks"
                 valueMinor={summary.liquid_minor}
                 currency={currency}
-                dotColor="var(--color-mint)"
+                dotColor="var(--color-signal)"
               />
               <KpiCard
                 label="FDs, RDs, Market & Offline"
@@ -216,7 +218,7 @@ export default function AccountsPage() {
                   summary.fixed_income_minor + summary.market_minor + summary.offline_retirement_minor
                 }
                 currency={currency}
-                dotColor="var(--color-violet)"
+                dotColor="var(--color-moss-70)"
               />
               <KpiCard
                 label="Total Liabilities"
@@ -238,7 +240,7 @@ export default function AccountsPage() {
               }
             />
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {GROUPS.map((grp) => {
                 const members = items.filter((a) => grp.kinds.includes(a.kind));
                 if (!members.length) return null;
@@ -246,14 +248,15 @@ export default function AccountsPage() {
                 return (
                   <Card
                     key={grp.title}
+                    eyebrow={grp.eyebrow}
                     title={grp.title}
                     action={
-                      <span className="display text-sm font-medium text-t1 tabular-nums">
+                      <span className="display text-base font-medium text-chalk tabular-nums">
                         {formatMoney(groupSum, currency)}
                       </span>
                     }
                   >
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                       {members.map((acct) => {
                         const m = acct.metadata || {};
                         return (
@@ -261,15 +264,17 @@ export default function AccountsPage() {
                             key={acct.id}
                             type="button"
                             onClick={() => openEdit(acct)}
-                            className="flex cursor-pointer flex-col justify-between rounded-card border border-line bg-void p-4 text-left transition-colors hover:border-iris"
+                            className="t-ui flex cursor-pointer flex-col justify-between rounded-card border border-line bg-abyss p-5 text-left hover:border-signal"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <Landmark className="size-3.5 text-t3" />
-                                  <span className="truncate text-sm font-medium text-t1">{acct.name}</span>
+                                <div className="flex items-center gap-2">
+                                  <Landmark className="size-3.5 shrink-0 text-moss-70" />
+                                  <span className="truncate text-sm font-medium text-t1">
+                                    {acct.name}
+                                  </span>
                                 </div>
-                                <div className="mt-0.5 truncate text-xs text-t3">
+                                <div className="mono mt-1 truncate text-[11px] text-t3">
                                   {acct.institution || acct.kind}
                                   {acct.account_mask ? ` · XX${acct.account_mask}` : ""}
                                 </div>
@@ -277,8 +282,8 @@ export default function AccountsPage() {
                               <Badge tone={grp.tone}>{acct.kind.replace("_", " ")}</Badge>
                             </div>
 
-                            <div className="mt-4 flex items-end justify-between gap-2">
-                              <div className="display text-xl font-medium text-t1 tabular-nums">
+                            <div className="mt-5 flex items-end justify-between gap-2">
+                              <div className="display text-[22px] font-medium text-chalk tabular-nums">
                                 {formatMoney(acct.current_balance_minor, acct.currency)}
                               </div>
                               {acct.pending_links > 0 && (
@@ -286,15 +291,15 @@ export default function AccountsPage() {
                               )}
                             </div>
 
-                            <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-t3">
+                            <div className="mono mt-2.5 flex flex-wrap gap-2.5 text-[11px] text-ash">
                               {Boolean(m.interest_rate_bps) && (
-                                <span>Rate: {(Number(m.interest_rate_bps) / 100).toFixed(2)}% p.a.</span>
+                                <span>{(Number(m.interest_rate_bps) / 100).toFixed(2)}% p.a.</span>
                               )}
-                              {Boolean(m.maturity_date) && <span>Matures: {String(m.maturity_date)}</span>}
-                              {Boolean(m.weight_grams) && <span>Weight: {String(m.weight_grams)}g</span>}
+                              {Boolean(m.maturity_date) && <span>Matures {String(m.maturity_date)}</span>}
+                              {Boolean(m.weight_grams) && <span>{String(m.weight_grams)}g</span>}
                               {Boolean(m.tenure_months) && (
                                 <span>
-                                  Chit: {String(m.paid_months || 0)}/{String(m.tenure_months)} mo
+                                  Chit {String(m.paid_months || 0)}/{String(m.tenure_months)} mo
                                 </span>
                               )}
                             </div>
@@ -313,8 +318,9 @@ export default function AccountsPage() {
       <Sheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
+        eyebrow="Portfolio Editor"
         title={editing ? `Edit ${editing.name}` : "Add Account or Offline Asset"}
-        description="Click save to update your unified net worth balance"
+        description="Save changes to update your unified net worth balance"
       >
         <form onSubmit={handleSave} className="space-y-4">
           {!editing && (
@@ -353,7 +359,11 @@ export default function AccountsPage() {
             </Field>
           </div>
           <Field
-            label={kind === "gold" ? "Manual Balance Override (Leave blank to auto-calc grams x rate)" : "Current Balance / Value (INR)"}
+            label={
+              kind === "gold"
+                ? "Manual Override (Blank auto-calcs grams x rate)"
+                : "Current Balance / Value (INR)"
+            }
           >
             <TextInput
               type="number"
@@ -376,7 +386,7 @@ export default function AccountsPage() {
                   placeholder="7.10"
                 />
               </Field>
-              <Field label="Maturity / End Date (YYYY-MM-DD)">
+              <Field label="Maturity Date (YYYY-MM-DD)">
                 <TextInput
                   value={maturityDate}
                   onChange={(e) => setMaturityDate(e.target.value)}
@@ -423,7 +433,7 @@ export default function AccountsPage() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2.5 border-t border-divider pt-4">
             <Button type="button" variant="ghost" onClick={() => setSheetOpen(false)}>
               Cancel
             </Button>

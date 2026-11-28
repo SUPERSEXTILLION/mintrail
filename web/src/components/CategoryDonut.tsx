@@ -19,7 +19,7 @@ export default function CategoryDonut({
   }
 
   return (
-    <div className="grid items-center gap-4 sm:grid-cols-[180px_1fr]">
+    <div className="grid items-center gap-5 sm:grid-cols-[180px_1fr]">
       <div className="relative h-44 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -27,10 +27,11 @@ export default function CategoryDonut({
               data={categories}
               dataKey="amount_minor"
               nameKey="name"
-              innerRadius={52}
-              outerRadius={76}
+              innerRadius={54}
+              outerRadius={78}
               paddingAngle={2}
-              stroke="none"
+              stroke="var(--color-card)"
+              strokeWidth={2}
             >
               {categories.map((c, idx) => (
                 <Cell key={`${c.name}-${idx}`} fill={colorVar(c.color_token)} />
@@ -38,10 +39,11 @@ export default function CategoryDonut({
             </Pie>
             <Tooltip
               contentStyle={{
-                backgroundColor: "var(--color-card)",
-                borderColor: "var(--color-line)",
+                backgroundColor: "var(--color-ground)",
+                borderColor: "var(--color-circuit)",
                 borderRadius: "10px",
                 fontSize: "12px",
+                fontFamily: "var(--font-mono)",
                 color: "var(--color-t1)",
               }}
               formatter={(v) => [formatMoney(Number(v), currency), "Spend"]}
@@ -49,14 +51,14 @@ export default function CategoryDonut({
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[11px] text-t3">Total</span>
-          <span className="display text-sm font-medium text-t1 tabular-nums">
+          <span className="text-[10px] uppercase tracking-[0.06em] text-ash">Total</span>
+          <span className="display text-sm font-medium text-chalk tabular-nums">
             {formatCompactMoney(total, currency)}
           </span>
         </div>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {categories.slice(0, 6).map((c) => {
           const pct = Math.round((c.amount_minor / total) * 100);
           return (
@@ -67,11 +69,11 @@ export default function CategoryDonut({
                   style={{ background: colorVar(c.color_token) }}
                 />
                 <span className="truncate text-t1">{c.name}</span>
-                <span className="text-t3">({c.count})</span>
+                <span className="mono text-[11px] text-t3">({c.count})</span>
               </div>
-              <div className="shrink-0 tabular-nums">
-                <span className="font-medium text-t1">{formatCompactMoney(c.amount_minor, currency)}</span>
-                <span className="ml-1.5 text-t3">{pct}%</span>
+              <div className="mono shrink-0">
+                <span className="font-medium text-chalk">{formatCompactMoney(c.amount_minor, currency)}</span>
+                <span className="ml-2 text-t3">{pct}%</span>
               </div>
             </li>
           );

@@ -83,7 +83,7 @@ export default function TransactionsPage() {
     if (!newCatName.trim()) return;
     await api("/api/v1/categories", {
       method: "POST",
-      body: { name: newCatName.trim(), kind: newCatKind, color_token: "iris" },
+      body: { name: newCatName.trim(), kind: newCatKind, color_token: "mint" },
     });
     setNewCatName("");
     setCatModalOpen(false);
@@ -93,19 +93,20 @@ export default function TransactionsPage() {
   const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="Canonical Ledger · Enriched"
         title="Transactions"
-        subtitle="Canonical bank & credit card ledger with CRED/PhonePe enrichment and inline tagging"
+        subtitle="Bank and credit card ledger with CRED/PhonePe enrichment, UTR deduplication, and inline tagging"
         actions={
           <>
-            <Button size="sm" onClick={() => setCatModalOpen(true)}>
+            <Button variant="engraved" size="sm" onClick={() => setCatModalOpen(true)}>
               <Plus className="size-3.5" />
               <span>New Category</span>
             </Button>
             <a
               href="/api/v1/transactions/export.csv"
-              className="inline-flex h-8 items-center gap-1.5 rounded-input border border-line bg-card px-3 text-xs font-medium text-t1 hover:bg-raise"
+              className="t-ui inline-flex h-8 items-center gap-1.5 rounded-button border border-line bg-card px-3 text-xs font-medium text-t2 hover:border-circuit hover:text-t1"
             >
               <Download className="size-3.5" />
               <span>Export CSV</span>
@@ -115,7 +116,7 @@ export default function TransactionsPage() {
       />
 
       <Card>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="mb-5 flex flex-wrap items-center gap-3">
           <form
             className="flex min-w-[220px] flex-1 gap-2"
             onSubmit={(e) => {
@@ -129,11 +130,11 @@ export default function TransactionsPage() {
               placeholder="Search merchant, UPI remark, narration, CRED item..."
               aria-label="Search transactions"
             />
-            <Button type="submit" size="md">
+            <Button type="submit" variant="engraved" size="md">
               Search
             </Button>
           </form>
-          <div className="w-44">
+          <div className="w-48">
             <Select
               ariaLabel="Filter by transaction type"
               value={typeFilter}
@@ -154,36 +155,36 @@ export default function TransactionsPage() {
         {error ? (
           <ErrorState message={error} retry={() => void load()} />
         ) : loading ? (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-12" />
+              <Skeleton key={i} className="h-14" />
             ))}
           </div>
         ) : txns.length === 0 ? (
           <EmptyState
             title="No matching transactions"
-            body="Upload a PDF, Excel, or CSV bank statement on Imports & Review to populate your ledger."
+            body="Upload a PDF, Excel, or CSV bank statement on Imports to populate your canonical ledger."
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <thead className="border-b border-line text-[11px] uppercase tracking-wider text-t3">
+            <table className="w-full min-w-[780px] text-left text-xs">
+              <thead className="border-b border-divider text-[11px] uppercase tracking-[0.06em] text-ash">
                 <tr>
-                  <th className="py-2.5 pr-3 font-medium">Date</th>
-                  <th className="py-2.5 pr-3 font-medium">Merchant & Details</th>
-                  <th className="py-2.5 pr-3 font-medium">Account</th>
-                  <th className="py-2.5 pr-3 font-medium">Category</th>
-                  <th className="py-2.5 text-right font-medium">Amount</th>
+                  <th className="py-3 pr-3 font-medium">Date</th>
+                  <th className="py-3 pr-3 font-medium">Merchant &amp; Narration</th>
+                  <th className="py-3 pr-3 font-medium">Account</th>
+                  <th className="py-3 pr-3 font-medium">Category</th>
+                  <th className="py-3 text-right font-medium">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {txns.map((t) => (
-                  <tr key={t.id} className="transition-colors hover:bg-raise/50">
-                    <td className="py-3 pr-3 whitespace-nowrap text-t2 tabular-nums">
+                  <tr key={t.id} className="t-ui hover:bg-raise/50">
+                    <td className="mono py-3.5 pr-3 whitespace-nowrap text-t2">
                       <div>{t.txn_date}</div>
                       {t.txn_time && <div className="text-[11px] text-t3">{t.txn_time}</div>}
                     </td>
-                    <td className="py-3 pr-3">
+                    <td className="py-3.5 pr-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-medium text-t1">
                           {t.enrichment_title || t.merchant_clean}
@@ -193,13 +194,16 @@ export default function TransactionsPage() {
                         {t.txn_type === "cash_withdrawal" && <Badge tone="med">ATM Cash</Badge>}
                         {t.needs_review && <Badge tone="ember">Review</Badge>}
                       </div>
-                      <div className="mt-0.5 max-w-md truncate text-[11px] text-t3" title={t.raw_narration}>
-                        {t.upi_remark ? `Remark: ${t.upi_remark} · ` : ""}
+                      <div
+                        className="mono mt-1 max-w-md truncate text-[11px] text-t3"
+                        title={t.raw_narration}
+                      >
+                        {t.upi_remark ? `remark:${t.upi_remark} | ` : ""}
                         {t.raw_narration}
                       </div>
                     </td>
-                    <td className="py-3 pr-3 whitespace-nowrap text-t2">{t.account_name}</td>
-                    <td className="py-3 pr-3">
+                    <td className="py-3.5 pr-3 whitespace-nowrap text-ash">{t.account_name}</td>
+                    <td className="py-3.5 pr-3">
                       <div className="w-44">
                         <Select
                           ariaLabel={`Category for ${t.merchant_clean}`}
@@ -211,8 +215,8 @@ export default function TransactionsPage() {
                       </div>
                     </td>
                     <td
-                      className={`py-3 text-right font-medium whitespace-nowrap tabular-nums ${
-                        t.direction === "credit" ? "text-mint" : "text-t1"
+                      className={`mono py-3.5 text-right text-[13px] font-medium whitespace-nowrap ${
+                        t.direction === "credit" ? "text-signal" : "text-chalk"
                       }`}
                     >
                       {t.direction === "credit" ? "+" : "-"}
@@ -229,8 +233,9 @@ export default function TransactionsPage() {
       <Sheet
         open={catModalOpen}
         onOpenChange={setCatModalOpen}
+        eyebrow="Taxonomy"
         title="Create Custom Category"
-        description="Available immediately in Transactions, Rules, and Gemini 4 categorization"
+        description="Available immediately across Transactions, Merchant Rules, and Gemini 4 categorization"
       >
         <form onSubmit={createCategory} className="space-y-4">
           <Field label="Category Name">
@@ -254,7 +259,7 @@ export default function TransactionsPage() {
               ]}
             />
           </Field>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 border-t border-divider pt-4">
             <Button type="button" variant="ghost" onClick={() => setCatModalOpen(false)}>
               Cancel
             </Button>

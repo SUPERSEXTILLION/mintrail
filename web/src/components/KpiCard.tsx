@@ -5,9 +5,9 @@ import { deltaTone, formatCompactMoney, formatMoney } from "../lib/format";
 import { cx, RING } from "./kit";
 
 const TONE_CLASS = {
-  good: "text-mint",
+  good: "text-signal",
   bad: "text-ember",
-  flat: "text-t3",
+  flat: "text-ash",
 } as const;
 
 export default function KpiCard({
@@ -21,6 +21,7 @@ export default function KpiCard({
   href,
   dotColor,
   customDisplay,
+  highlight = false,
 }: {
   label: string;
   valueMinor: number;
@@ -32,6 +33,8 @@ export default function KpiCard({
   href?: string;
   dotColor?: string;
   customDisplay?: string;
+  /** Sandclock TVL live-signal card treatment (1px Signal Mint border on Carbon surface). */
+  highlight?: boolean;
 }) {
   const tone = deltaTone(valueMinor, prevMinor, dir);
   const diff = prevMinor != null ? valueMinor - prevMinor : 0;
@@ -39,50 +42,70 @@ export default function KpiCard({
   const exactTitle = customDisplay ? undefined : formatMoney(valueMinor, currency);
 
   return (
-    <div className="h-full min-w-0 rounded-card border border-line bg-card p-5 transition-colors hover:border-input">
-      <div className="flex items-center gap-2 text-[13px] text-t2">
-        {dotColor && (
-          <span
-            className="size-2 shrink-0 rounded-pill"
-            style={{ background: dotColor }}
-            aria-hidden
-          />
-        )}
-        <span className="truncate">{label}</span>
-      </div>
-      <div
-        title={exactTitle}
-        className="display mt-2 mb-1.5 text-[30px] leading-[1.1] font-medium tracking-[-0.04em] text-t1 tabular-nums"
-      >
-        {href ? (
-          <Link
-            to={href}
-            className={cx(
-              "group -mx-1 inline-flex items-center gap-1 rounded-input px-1 transition-colors hover:text-iris",
-              RING,
-            )}
-          >
-            <span>{shown}</span>
-            <ChevronRight className="size-4 text-t3 opacity-0 transition-opacity group-hover:opacity-100" />
-          </Link>
-        ) : (
-          shown
-        )}
-      </div>
-      {prevMinor != null && (
-        <div className={cx("text-xs font-medium tabular-nums", TONE_CLASS[tone])}>
-          {diff !== 0 ? (
-            <>
-              <span aria-hidden>{diff > 0 ? "▲ " : "▼ "}</span>
-              {formatCompactMoney(Math.abs(diff), currency)}
-            </>
-          ) : (
-            "No change"
-          )}
-          {compare && <span className="font-normal text-t3"> {compare}</span>}
-        </div>
+    <div
+      className={cx(
+        "t-ui flex h-full min-w-0 flex-col justify-between rounded-card border bg-card p-5",
+        highlight ? "border-signal" : "border-line hover:border-circuit",
       )}
-      {note && <div className="mt-0.5 truncate text-xs text-t3 tabular-nums">{note}</div>}
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[11px] font-medium uppercase tracking-[0.06em] text-ash">
+            {label}
+          </span>
+          {highlight ? (
+            <span className="size-2 shrink-0 rounded-pill bg-signal" aria-hidden />
+          ) : (
+            dotColor && (
+              <span
+                className="size-2 shrink-0 rounded-pill"
+                style={{ background: dotColor }}
+                aria-hidden
+              />
+            )
+          )}
+        </div>
+
+        <div
+          title={exactTitle}
+          className={cx(
+            "display mt-3 mb-2 leading-[1.08] font-medium tracking-[-0.025em] tabular-nums",
+            highlight ? "text-[32px] text-chalk" : "text-[28px] text-t1",
+          )}
+        >
+          {href ? (
+            <Link
+              to={href}
+              className={cx(
+                "t-ui group -mx-1 inline-flex items-center gap-1 rounded-input px-1 hover:text-lime",
+                RING,
+              )}
+            >
+              <span>{shown}</span>
+              <ChevronRight className="size-4 text-moss-70 opacity-0 transition-opacity group-hover:opacity-100" />
+            </Link>
+          ) : (
+            shown
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-0.5">
+        {prevMinor != null && (
+          <div className={cx("mono text-[11px] font-medium", TONE_CLASS[tone])}>
+            {diff !== 0 ? (
+              <>
+                <span aria-hidden>{diff > 0 ? "▲ " : "▼ "}</span>
+                {formatCompactMoney(Math.abs(diff), currency)}
+              </>
+            ) : (
+              "Flat"
+            )}
+            {compare && <span className="font-normal text-t3"> {compare}</span>}
+          </div>
+        )}
+        {note && <div className="truncate text-[11px] text-t3 tabular-nums">{note}</div>}
+      </div>
     </div>
   );
 }

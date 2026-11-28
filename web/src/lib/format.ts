@@ -1,17 +1,22 @@
 const TOKEN_VAR: Record<string, string> = {
-  iris: "var(--color-iris)",
+  lime: "var(--color-lime)",
+  signal: "var(--color-signal)",
+  mint: "var(--color-signal)",
+  iris: "var(--color-lime)",
+  moss: "var(--color-moss-70)",
+  violet: "var(--color-moss-70)",
+  sage: "var(--color-t2)",
   ember: "var(--color-ember)",
-  violet: "var(--color-violet)",
-  mint: "var(--color-mint)",
-  crit: "var(--color-crit)",
-  high: "var(--color-high)",
   med: "var(--color-med)",
-  info: "var(--color-info)",
+  high: "var(--color-ember)",
+  crit: "var(--color-crit)",
+  info: "var(--color-fern)",
+  chalk: "var(--color-chalk)",
 };
 
 export function colorVar(token?: string | null): string {
-  if (!token) return "var(--color-iris)";
-  return TOKEN_VAR[token] ?? "var(--color-iris)";
+  if (!token) return "var(--color-signal)";
+  return TOKEN_VAR[token] ?? "var(--color-signal)";
 }
 
 function groupIndian(intPart: string): string {

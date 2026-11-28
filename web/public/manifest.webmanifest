@@ -1,9 +1,9 @@
 {
-  "name": "Kosh Wealth Intelligence",
+  "name": "Kosh Wealth Terminal",
   "short_name": "Kosh",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090a0c",
-  "theme_color": "#090a0c",
-  "description": "Self-hosted multi-agent personal expense tracker and unified wealth dashboard"
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "description": "Self-hosted multi-agent personal expense tracker and unified wealth terminal"
 }

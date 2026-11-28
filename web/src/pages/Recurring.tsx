@@ -29,10 +29,11 @@ export default function RecurringPage() {
   const inflows = items.filter((i) => i.direction === "credit");
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="Commitment Monitor · Auto-Detected"
         title="Recurring & Cash Flow Commitments"
-        subtitle="Automatically detected subscriptions, EMIs, SIPs, utilities, and salary payroll"
+        subtitle="Automatically detected subscriptions, EMIs, SIPs, utilities, and monthly payroll streams"
       />
 
       {error ? (
@@ -46,25 +47,25 @@ export default function RecurringPage() {
               label="Monthly Fixed Commitments"
               valueMinor={monthly}
               currency={currency}
-              dotColor="var(--color-ember)"
+              highlight
             />
             <KpiCard
               label="Active Outflow Series"
               valueMinor={outflows.length}
               customDisplay={String(outflows.length)}
-              dotColor="var(--color-iris)"
+              dotColor="var(--color-lime)"
               note={`${outflows.filter((o) => o.price_changed).length} with price changes`}
             />
             <KpiCard
               label="Recurring Income Streams"
               valueMinor={inflows.reduce((s, i) => s + i.typical_amount_minor, 0)}
               currency={currency}
-              dotColor="var(--color-mint)"
+              dotColor="var(--color-signal)"
               note={`${inflows.length} detected`}
             />
           </div>
 
-          <Card title="Detected Recurring Series">
+          <Card eyebrow="Schedule" title="Detected Recurring Series">
             {items.length === 0 ? (
               <EmptyState
                 title="No recurring patterns yet"
@@ -73,28 +74,31 @@ export default function RecurringPage() {
             ) : (
               <div className="divide-y divide-line">
                 {items.map((r) => (
-                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs">
-                    <div className="min-w-0 space-y-0.5">
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0 text-xs"
+                  >
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-t1">{r.merchant_clean}</span>
-                        <Badge tone={r.direction === "credit" ? "mint" : "iris"}>{r.cadence}</Badge>
+                        <Badge tone={r.direction === "credit" ? "mint" : "info"}>{r.cadence}</Badge>
                         {r.price_changed && <Badge tone="ember">Price changed</Badge>}
                       </div>
-                      <div className="text-t3">
-                        {r.category_name} · Seen {r.occurrence_count}x · Last {r.last_seen_date} · Next{" "}
+                      <div className="mono text-[11px] text-t3">
+                        {r.category_name} · seen {r.occurrence_count}x · last {r.last_seen_date} · next{" "}
                         {r.next_expected_date || "TBD"}
                       </div>
                     </div>
-                    <div className="text-right tabular-nums">
+                    <div className="text-right">
                       <div
-                        className={`display text-base font-medium ${
-                          r.direction === "credit" ? "text-mint" : "text-t1"
+                        className={`display text-lg font-medium tabular-nums ${
+                          r.direction === "credit" ? "text-signal" : "text-chalk"
                         }`}
                       >
                         {formatMoney(r.last_amount_minor, currency)}
                       </div>
-                      <div className="text-[11px] text-t3">
-                        Typical {formatMoney(r.typical_amount_minor, currency)}
+                      <div className="mono text-[11px] text-t3">
+                        typical {formatMoney(r.typical_amount_minor, currency)}
                       </div>
                     </div>
                   </div>

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Terminal } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import type { Range } from "../lib/range";
@@ -55,8 +55,9 @@ export default function AdvisorDrawer({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      eyebrow="Gemini 4 Neon · Vertex ADC"
       title="Ask My Finances"
-      description="Powered by Gemini 4 Neon over PII-free aggregated SQL metrics"
+      description="PII-free aggregated ledger query terminal"
     >
       <div className="flex h-full flex-col gap-4">
         <div className="flex flex-wrap gap-1.5">
@@ -65,7 +66,7 @@ export default function AdvisorDrawer({
               key={p}
               type="button"
               onClick={() => ask(p)}
-              className="cursor-pointer rounded-pill border border-line bg-raise px-2.5 py-1 text-left text-[11px] text-t2 transition-colors hover:border-iris hover:text-t1"
+              className="t-ui cursor-pointer rounded-pill border border-circuit bg-card px-3 py-1 text-left text-[11px] text-moss-80 hover:border-signal hover:text-t1"
             >
               {p}
             </button>
@@ -74,12 +75,13 @@ export default function AdvisorDrawer({
 
         <div className="flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 0 && (
-            <div className="rounded-card border border-line bg-void p-4 text-xs text-t3">
-              <div className="mb-1.5 flex items-center gap-1.5 font-medium text-violet">
-                <Sparkles className="size-3.5" />
-                <span>Ready for your selected date window</span>
+            <div className="rounded-card border border-circuit bg-abyss p-4 text-xs text-t2">
+              <div className="mono mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.06em] text-lime">
+                <Terminal className="size-3.5" />
+                <span>session://ready</span>
               </div>
-              Ask about spending spikes, savings rate, recurring commitments, or category shifts.
+              Ask about spending spikes, savings rate, recurring commitments, or category shifts in
+              your selected date window.
             </div>
           )}
           {messages.map((m, idx) => (
@@ -87,23 +89,28 @@ export default function AdvisorDrawer({
               key={idx}
               className={
                 m.role === "user"
-                  ? "ml-8 rounded-card bg-iris/15 p-3 text-xs text-t1"
-                  : "mr-4 rounded-card border border-line bg-void p-3 text-xs text-t1"
+                  ? "ml-6 rounded-card border border-signal/40 bg-card p-3.5 text-xs text-chalk"
+                  : "mr-3 rounded-card border border-circuit bg-abyss p-3.5 text-xs text-t1"
               }
             >
+              <div className="mono mb-1 text-[10px] uppercase tracking-[0.06em] text-t3">
+                {m.role === "user" ? "$ query" : "> neon"}
+              </div>
               <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
               {m.model && (
-                <div className="mt-2">
-                  <Badge tone="violet">{m.model}</Badge>
+                <div className="mt-2.5">
+                  <Badge tone="mint">{m.model}</Badge>
                 </div>
               )}
             </div>
           ))}
-          {loading && <div className="text-xs text-t3">Analyzing ledger with Gemini 4 Neon...</div>}
+          {loading && (
+            <div className="mono text-xs text-lime">&gt; analyzing aggregated ledger metrics...</div>
+          )}
         </div>
 
         <form
-          className="flex gap-2 border-t border-line pt-3"
+          className="flex gap-2 border-t border-divider pt-4"
           onSubmit={(e) => {
             e.preventDefault();
             void ask(question);
@@ -112,11 +119,11 @@ export default function AdvisorDrawer({
           <TextInput
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about your spending or cash flow..."
+            placeholder="Ask about spending or cash flow..."
             aria-label="Ask My Finances"
           />
           <Button variant="primary" type="submit" disabled={loading || !question.trim()}>
-            Ask
+            Run
           </Button>
         </form>
       </div>

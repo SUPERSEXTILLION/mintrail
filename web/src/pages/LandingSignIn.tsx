@@ -1,8 +1,64 @@
-import { ArrowRight, Lock, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, Database, Lock, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { api, ApiError } from "../lib/api";
-import { Badge, Button, Field, TextInput } from "../components/kit";
 import { useSession } from "../app/session";
+import {
+  Badge,
+  Button,
+  Eyebrow,
+  Field,
+  KoshLogoMark,
+  TerminalCard,
+  TextInput,
+} from "../components/kit";
+import { api, ApiError } from "../lib/api";
+
+function IsometricIcon({ kind }: { kind: "cube" | "stairs" | "layers" }) {
+  if (kind === "cube") {
+    return (
+      <svg viewBox="0 0 64 64" fill="none" className="size-12" aria-hidden>
+        <polygon
+          points="32,6 56,20 32,34 8,20"
+          strokeWidth="1.5"
+          style={{ stroke: "var(--color-lime)", fill: "color-mix(in srgb, var(--color-lime) 14%, transparent)" }}
+        />
+        <polygon
+          points="8,20 32,34 32,58 8,44"
+          strokeWidth="1.5"
+          style={{ stroke: "var(--color-signal)", fill: "color-mix(in srgb, var(--color-emerald) 18%, transparent)" }}
+        />
+        <polygon
+          points="56,20 32,34 32,58 56,44"
+          strokeWidth="1.5"
+          style={{ stroke: "var(--color-emerald)", fill: "color-mix(in srgb, var(--color-emerald-deep) 24%, transparent)" }}
+        />
+      </svg>
+    );
+  }
+  if (kind === "stairs") {
+    return (
+      <svg viewBox="0 0 64 64" fill="none" className="size-12" aria-hidden>
+        <rect x="10" y="38" width="14" height="16" style={{ fill: "var(--color-emerald-deep)" }} />
+        <rect x="25" y="26" width="14" height="28" style={{ fill: "var(--color-emerald)" }} />
+        <rect x="40" y="12" width="14" height="42" style={{ fill: "var(--color-lime)" }} />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className="size-12" aria-hidden>
+      <polygon points="32,10 56,22 32,34 8,22" style={{ fill: "var(--color-lime)" }} />
+      <polyline
+        points="8,33 32,45 56,33"
+        strokeWidth="2.5"
+        style={{ stroke: "var(--color-signal)" }}
+      />
+      <polyline
+        points="8,44 32,56 56,44"
+        strokeWidth="2.5"
+        style={{ stroke: "var(--color-emerald)" }}
+      />
+    </svg>
+  );
+}
 
 export default function LandingSignIn() {
   const { authConfig, reload } = useSession();
@@ -37,121 +93,217 @@ export default function LandingSignIn() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-void px-4 py-12">
-      {/* Kavach obsidian aurora glow */}
-      <div className="beam pointer-events-none" aria-hidden />
-      <div className="sunburst pointer-events-none" aria-hidden />
-
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-void text-t2">
+      {/* Subtle phosphor oscilloscope grid and green cube halo */}
+      <div className="terminal-grid pointer-events-none absolute inset-0 opacity-45" aria-hidden />
       <div
-        className={
-          showLanding
-            ? "relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.2fr_0.95fr]"
-            : "relative z-10 w-full max-w-md"
-        }
-      >
-        {showLanding && (
-          <div className="space-y-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-pill border border-line bg-card/80 px-3 py-1 text-xs text-t2">
-              <span className="brand-mark size-3.5 rounded-sm" />
-              <span>Open-Source Self-Hosted Wealth & Expense AI</span>
+        className="phosphor-bloom pointer-events-none absolute -top-28 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-pill blur-3xl"
+        aria-hidden
+      />
+
+      {/* Minimal Modal/Sandclock top bar */}
+      <header className="relative z-10 border-b border-divider bg-raise/75 backdrop-blur-[10px]">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <KoshLogoMark className="size-7" />
+            <span className="display text-xl font-medium text-t1">
+              {authConfig?.app_name || "Kosh"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="mono hidden text-[11px] uppercase tracking-[0.06em] text-deep-fern sm:inline">
+              Vertex AI ADC · SQLite Litestream
+            </span>
+            <Badge tone="info">
+              <Lock className="size-3 text-signal" /> Private Vault
+            </Badge>
+          </div>
+        </div>
+      </header>
+
+      <main className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div
+          className={
+            showLanding
+              ? "grid items-center gap-12 lg:grid-cols-[1.2fr_0.9fr]"
+              : "mx-auto w-full max-w-md"
+          }
+        >
+          {showLanding && (
+            <div className="space-y-8 animate-fade-up">
+              <div className="space-y-4">
+                <Eyebrow>Self-Hosted Personal Wealth Terminal</Eyebrow>
+                <h1 className="display-hero text-[40px] sm:text-[56px]">
+                  <span className="text-lime">Every rupee,</span>{" "}
+                  <span className="text-t1">verified on one private terminal.</span>
+                </h1>
+                <p className="max-w-xl text-base leading-relaxed text-moss-80">
+                  Drop monthly or full-year PDF, Excel, or CSV bank statements. Kosh runs a
+                  balance-verified Gemini 4 LangGraph pipeline with automatic self-transfer and CRED
+                  reconciliation across your banks, FDs, RDs, Gold, Chits, and EPF.
+                </p>
+              </div>
+
+              {/* Supported institution strip (Modal/Sandclock muted proof row) */}
+              <div className="border-y border-divider py-4">
+                <div className="mono flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.08em] text-deep-fern">
+                  <span>HDFC</span>
+                  <span>KOTAK 811</span>
+                  <span>SBI</span>
+                  <span>CRED</span>
+                  <span>PHONEPE</span>
+                  <span>FD / RD</span>
+                  <span>24K GOLD</span>
+                  <span>CHITS &amp; EPF</span>
+                </div>
+              </div>
+
+              {/* Modal 3-column Workload Cards */}
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  {
+                    icon: "cube" as const,
+                    title: "Gemini 4 OCR",
+                    desc: "Argon vision + Neon balance self-healing via Google ADC",
+                  },
+                  {
+                    icon: "stairs" as const,
+                    title: "Unified Net Worth",
+                    desc: "Savings, cards, FDs, RDs, SIPs, EPF, Gold & Chits",
+                  },
+                  {
+                    icon: "layers" as const,
+                    title: "Zero-Cost Cloud",
+                    desc: "Single Cloud Run container + SQLite replicated to GCS",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="t-ui rounded-card border border-line bg-card p-5 hover:border-circuit"
+                  >
+                    <div className="mb-4 animate-cube-drift">
+                      <IsometricIcon kind={item.icon} />
+                    </div>
+                    <h3 className="display text-[17px] font-normal text-t1">{item.title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-t2">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-            <h1 className="display text-4xl leading-[1.08] font-medium tracking-[-0.04em] text-t1 sm:text-5xl">
-              Every rupee, bank, FD, and gold gram in one private console.
-            </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-t2">
-              Drop monthly or full-year PDF, Excel, or CSV bank statements. Kosh runs a tiered
-              Gemini 4 LangGraph pipeline with balance-checksum verification, automatic self-transfer
-              and CRED reconciliation, and offline wealth tracking for FDs, RDs, Gold, Chits, and EPF.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
+          )}
+
+          {/* Right: Vault Access Terminal Card + Sandclock Security Tiles */}
+          <div className="space-y-4 animate-fade-up">
+            <TerminalCard
+              title={isLocal ? "vault://local.auth" : "vault://google.oidc"}
+              status={<Badge tone="mint">LIVE</Badge>}
+            >
+              <div className="mb-6">
+                <Eyebrow className="mb-1.5">
+                  {isLocal
+                    ? needsSetup
+                      ? "First-Run Initialization"
+                      : "Owner Authentication"
+                    : "Restricted SSO Access"}
+                </Eyebrow>
+                <h2 className="display text-2xl font-medium text-t1">
+                  {isLocal
+                    ? needsSetup
+                      ? "Initialize your vault"
+                      : "Unlock Kosh terminal"
+                    : "Sign in to your vault"}
+                </h2>
+                <p className="mt-1 text-xs text-t2">
+                  {isLocal
+                    ? "Credentials are hashed locally with Argon2id inside your SQLite vault."
+                    : "Restricted to allowlisted Google accounts configured on this instance."}
+                </p>
+              </div>
+
+              {!isLocal ? (
+                <div className="space-y-4">
+                  <a
+                    href="/api/v1/auth/google/start"
+                    className="t-ui flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-lime px-6 text-sm font-medium text-on-lime hover:brightness-95"
+                  >
+                    <span>Continue with Google</span>
+                    <ArrowRight className="size-4" />
+                  </a>
+                  <p className="mono text-center text-[11px] text-t3">
+                    OAuth 2.0 PKCE · HttpOnly SameSite=Lax session
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={submitLocal} className="space-y-4">
+                  {needsSetup && (
+                    <Field label="Display Name">
+                      <TextInput
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="Santosh Kumar"
+                        required
+                      />
+                    </Field>
+                  )}
+                  <Field label="Email">
+                    <TextInput
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      required
+                    />
+                  </Field>
+                  <Field label="Password">
+                    <TextInput
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      minLength={8}
+                      required
+                    />
+                  </Field>
+                  {error && (
+                    <div className="rounded-input border border-crit/40 bg-terminal-warm px-3 py-2 text-xs text-crit">
+                      {error}
+                    </div>
+                  )}
+                  <Button
+                    variant="accent"
+                    size="lg"
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full"
+                  >
+                    <span>
+                      {submitting ? "Authenticating..." : needsSetup ? "Create Owner Vault" : "Unlock Vault"}
+                    </span>
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </form>
+              )}
+            </TerminalCard>
+
+            {/* Sandclock Security Badge Tiles (flat Carbon surface, no border, centered icon + label) */}
+            <div className="grid grid-cols-3 gap-3">
               {[
-                { icon: Sparkles, title: "Gemini 4 Tiers", desc: "Hydrogen to Neon routed by task difficulty" },
-                { icon: Wallet, title: "Full Net Worth", desc: "Banks, Cards, FD, RD, Gold, Chits & SIPs" },
-                { icon: ShieldCheck, title: "Zero-Cost GCP", desc: "Single Cloud Run + SQLite Litestream to GCS" },
-              ].map(({ icon: IconComp, title, desc }) => (
-                <div key={title} className="rounded-card border border-line bg-card/85 p-3.5">
-                  <IconComp className="mb-2 size-4 text-iris" />
-                  <div className="display text-xs font-medium text-t1">{title}</div>
-                  <p className="mt-0.5 text-[11px] text-t3">{desc}</p>
+                { icon: ShieldCheck, label: "PII Scrubbed" },
+                { icon: Lock, label: "RAM-Only PDF" },
+                { icon: Database, label: "Your SQLite" },
+              ].map(({ icon: IconComp, label }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-center justify-center rounded-card bg-card px-3 py-4 text-center"
+                >
+                  <IconComp className="mb-2 size-5 text-chalk" />
+                  <span className="text-[11px] font-medium tracking-[0.03em] text-t1">{label}</span>
                 </div>
               ))}
             </div>
           </div>
-        )}
-
-        <div className="rounded-card border border-line bg-card/95 p-7 shadow-[var(--shadow-pop)] backdrop-blur-md">
-          <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="brand-mark size-8 rounded-lg" />
-              <div>
-                <h2 className="display text-lg font-medium text-t1">{authConfig?.app_name || "Kosh"}</h2>
-                <p className="text-xs text-t3">
-                  {isLocal
-                    ? needsSetup
-                      ? "Initialize your self-hosted vault"
-                      : "Sign in to your local vault"
-                    : "Restricted Google SSO workspace"}
-                </p>
-              </div>
-            </div>
-            <Badge tone="mint">
-              <Lock className="size-3" /> Private
-            </Badge>
-          </div>
-
-          {!isLocal ? (
-            <div className="space-y-4">
-              <a
-                href="/api/v1/auth/google/start"
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-input bg-iris px-4 text-sm font-medium text-on-iris transition-all hover:brightness-110"
-              >
-                <span>Continue with Google</span>
-                <ArrowRight className="size-4" />
-              </a>
-              <p className="text-center text-[11px] text-t3">
-                Access is strictly restricted to allowlisted Google accounts configured on this
-                Cloud Run instance.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={submitLocal} className="space-y-4">
-              {needsSetup && (
-                <Field label="Display Name">
-                  <TextInput
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Your Name"
-                    required
-                  />
-                </Field>
-              )}
-              <Field label="Email">
-                <TextInput
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
-              </Field>
-              <Field label="Password">
-                <TextInput
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  minLength={8}
-                  required
-                />
-              </Field>
-              {error && <p className="text-xs text-crit">{error}</p>}
-              <Button variant="primary" type="submit" disabled={submitting} className="w-full">
-                {submitting ? "Working..." : needsSetup ? "Create Owner Vault" : "Sign In"}
-              </Button>
-            </form>
-          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

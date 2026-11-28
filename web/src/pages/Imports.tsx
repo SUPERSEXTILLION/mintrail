@@ -13,6 +13,7 @@ import {
   Select,
   Skeleton,
   Tabs,
+  TerminalCard,
   TextInput,
 } from "../components/kit";
 import { api } from "../lib/api";
@@ -77,7 +78,7 @@ export default function ImportsPage() {
     e.preventDefault();
     if (!file) return;
     setUploading(true);
-    setLiveStatus("Uploading statement and launching Gemini 4 pipeline...");
+    setLiveStatus("Uploading statement and launching Gemini 4 Vertex AI pipeline...");
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -165,16 +166,27 @@ export default function ImportsPage() {
   const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="Ingestion Pipeline · Gemini 4 Vision"
         title="Imports & Needs Review"
         subtitle="Upload PDF, XLSX, XLS, CSV, or TXT statements (monthly or full financial year) and triage unknowns once"
       />
 
-      <Card
-        title="Upload Bank, Credit Card, or Payment App Statement"
-        subtitle="PII headers are scrubbed before Gemini 4 Vision extraction; overlapping uploads deduplicate automatically"
+      {/* Modal Terminal Card for statement ingestion */}
+      <TerminalCard
+        title="pipeline://ingest.statement"
+        status={<Badge tone="mint">Vertex AI ADC</Badge>}
       >
+        <div className="mb-5">
+          <h2 className="display text-lg font-medium text-t1">
+            Upload Bank, Credit Card, or Payment App Statement
+          </h2>
+          <p className="mt-1 text-xs text-t2">
+            PII headers are redacted locally before Gemini 4 Vision OCR; overlapping periods deduplicate automatically by UTR and row fingerprint.
+          </p>
+        </div>
+
         <form onSubmit={handleUpload} className="grid gap-4 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
           <Field label="Statement Role">
             <Select
@@ -200,8 +212,8 @@ export default function ImportsPage() {
             </Field>
           ) : (
             <Field label="Enrichment Behavior">
-              <div className="flex h-9 items-center rounded-input border border-line bg-void px-3 text-xs text-t3">
-                Attaches item details & skips failed rows
+              <div className="mono flex h-10 items-center rounded-input border border-line bg-abyss px-3.5 text-xs text-t3">
+                enriches items · skips failed rows
               </div>
             </Field>
           )}
@@ -215,9 +227,9 @@ export default function ImportsPage() {
             />
           </Field>
 
-          <div className="flex items-center gap-2">
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-input border border-dashed border-input bg-void px-3 text-xs font-medium text-t1 hover:border-iris">
-              <FileUp className="size-4 text-iris" />
+          <div className="flex items-center gap-2.5">
+            <label className="t-ui inline-flex h-10 cursor-pointer items-center gap-2 rounded-input border border-dashed border-circuit bg-abyss px-3.5 text-xs font-medium text-t1 hover:border-signal">
+              <FileUp className="size-4 text-signal" />
               <span className="max-w-[140px] truncate">{file ? file.name : "Choose file"}</span>
               <input
                 type="file"
@@ -226,49 +238,53 @@ export default function ImportsPage() {
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </label>
-            <Button variant="primary" type="submit" disabled={!file || uploading}>
+            <Button variant="accent" size="md" type="submit" disabled={!file || uploading}>
               <Upload className="size-3.5" />
-              <span>{uploading ? "Uploading..." : "Ingest"}</span>
+              <span>{uploading ? "Ingesting..." : "Ingest"}</span>
             </Button>
           </div>
         </form>
+
         {liveStatus && (
-          <div className="mt-3 space-y-1.5">
-            <p className="text-xs text-iris">{liveStatus}</p>
+          <div className="mt-5 rounded-input border border-circuit bg-abyss p-3.5 space-y-2">
+            <div className="mono flex items-center justify-between gap-3 text-xs">
+              <span className="text-lime">&gt; {liveStatus}</span>
+              {liveProgress != null && <span className="text-ash">{liveProgress}%</span>}
+            </div>
             {liveProgress != null && (
               <div className="h-1.5 w-full overflow-hidden rounded-pill bg-raise">
                 <div
-                  className="h-full bg-iris transition-[width] duration-300"
+                  className="h-full bg-signal transition-[width] duration-300"
                   style={{ width: `${Math.min(100, Math.max(0, liveProgress))}%` }}
                 />
               </div>
             )}
           </div>
         )}
-      </Card>
+      </TerminalCard>
 
       {error ? (
         <ErrorState message={error} retry={() => void load()} />
       ) : loading ? (
         <Skeleton className="h-64" />
       ) : (
-        <Tabs.Root defaultValue="review" className="space-y-4">
-          <Tabs.List className="inline-flex gap-1 rounded-pill border border-line bg-card p-1">
+        <Tabs.Root defaultValue="review" className="space-y-5">
+          <Tabs.List className="inline-flex flex-wrap gap-1 rounded-pill border border-line bg-card p-1">
             <Tabs.Trigger
               value="review"
-              className="cursor-pointer rounded-pill px-3.5 py-1.5 text-xs font-medium text-t2 data-[state=active]:bg-iris data-[state=active]:text-on-iris"
+              className="t-ui cursor-pointer rounded-pill px-4 py-1.5 text-xs font-medium tracking-[0.03em] text-ash data-[state=active]:bg-signal data-[state=active]:text-on-signal"
             >
               Needs Review ({queue.merchant_groups.length})
             </Tabs.Trigger>
             <Tabs.Trigger
               value="links"
-              className="cursor-pointer rounded-pill px-3.5 py-1.5 text-xs font-medium text-t2 data-[state=active]:bg-iris data-[state=active]:text-on-iris"
+              className="t-ui cursor-pointer rounded-pill px-4 py-1.5 text-xs font-medium tracking-[0.03em] text-ash data-[state=active]:bg-signal data-[state=active]:text-on-signal"
             >
               Portfolio Links ({queue.suggested_asset_links.length})
             </Tabs.Trigger>
             <Tabs.Trigger
               value="history"
-              className="cursor-pointer rounded-pill px-3.5 py-1.5 text-xs font-medium text-t2 data-[state=active]:bg-iris data-[state=active]:text-on-iris"
+              className="t-ui cursor-pointer rounded-pill px-4 py-1.5 text-xs font-medium tracking-[0.03em] text-ash data-[state=active]:bg-signal data-[state=active]:text-on-signal"
             >
               Import History ({imports.length})
             </Tabs.Trigger>
@@ -276,6 +292,7 @@ export default function ImportsPage() {
 
           <Tabs.Content value="review">
             <Card
+              eyebrow="Human-in-the-Loop Triage"
               title="Merchant-Grouped Review Inbox"
               subtitle="Tag a recurring payee once to automatically update all past and future matches with zero extra LLM calls"
             >
@@ -294,19 +311,19 @@ export default function ImportsPage() {
                     return (
                       <div
                         key={grp.merchant_clean}
-                        className="flex flex-col justify-between gap-3 rounded-card border border-line bg-void p-4 lg:flex-row lg:items-center"
+                        className="t-ui flex flex-col justify-between gap-4 rounded-card border border-line bg-abyss p-4 hover:border-circuit lg:flex-row lg:items-center"
                       >
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2.5">
                             <span className="text-sm font-medium text-t1">{grp.merchant_clean}</span>
                             <Badge tone="med">{grp.count} txns</Badge>
-                            <span className="display text-xs font-medium text-t1 tabular-nums">
+                            <span className="mono text-xs font-medium text-chalk">
                               {formatMoney(grp.total_amount_minor, currency)}
                             </span>
                           </div>
                           {grp.sample_remarks.length > 0 && (
-                            <div className="text-xs text-t3">
-                              UPI remarks: {grp.sample_remarks.join(", ")}
+                            <div className="mono text-[11px] text-t3">
+                              remarks: {grp.sample_remarks.join(" | ")}
                             </div>
                           )}
                         </div>
@@ -349,6 +366,7 @@ export default function ImportsPage() {
 
           <Tabs.Content value="links">
             <Card
+              eyebrow="Cross-Account Reconciliation"
               title="Suggested Portfolio Links"
               subtitle="Confirm bank flows (FDs, RDs, SIPs, Gold, Chits) to link and update asset balances automatically"
             >
@@ -362,33 +380,37 @@ export default function ImportsPage() {
                   {queue.suggested_asset_links.map((s) => (
                     <div
                       key={s.transaction_id}
-                      className="flex flex-col justify-between gap-3 rounded-card border border-line bg-void p-4 sm:flex-row sm:items-center"
+                      className="t-ui flex flex-col justify-between gap-3 rounded-card border border-line bg-abyss p-4 hover:border-circuit sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Link2 className="size-3.5 text-violet" />
+                          <Link2 className="size-3.5 text-signal" />
                           <span className="text-sm font-medium text-t1">{s.merchant_clean}</span>
                           <Badge tone="violet">{s.suggested_asset_name}</Badge>
-                          <span className="display text-xs font-medium text-t1 tabular-nums">
+                          <span className="mono text-xs font-medium text-chalk">
                             {formatMoney(s.amount_minor, currency)}
                           </span>
                         </div>
-                        <p className="truncate text-xs text-t3">
-                          {s.txn_date} · {s.raw_narration}
+                        <p className="mono truncate text-[11px] text-t3">
+                          {s.txn_date} | {s.raw_narration}
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => void handleAssetLink(s.transaction_id, s.suggested_asset_account_id, false)}
+                          onClick={() =>
+                            void handleAssetLink(s.transaction_id, s.suggested_asset_account_id, false)
+                          }
                         >
                           Dismiss
                         </Button>
                         <Button
                           size="sm"
                           variant="primary"
-                          onClick={() => void handleAssetLink(s.transaction_id, s.suggested_asset_account_id, true)}
+                          onClick={() =>
+                            void handleAssetLink(s.transaction_id, s.suggested_asset_account_id, true)
+                          }
                         >
                           Confirm Link
                         </Button>
@@ -401,19 +423,23 @@ export default function ImportsPage() {
           </Tabs.Content>
 
           <Tabs.Content value="history">
-            <Card title="Statement Import Log" subtitle="Balance verification checksum and Gemini 4 token cost per file">
+            <Card
+              eyebrow="Audit Trail"
+              title="Statement Import Log"
+              subtitle="Deterministic balance checksum verification and Gemini 4 token cost per statement"
+            >
               {imports.length === 0 ? (
                 <EmptyState title="No imports yet" body="Your uploaded statements will appear here." />
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {imports.map((imp) => (
                     <div
                       key={imp.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-void p-3.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-abyss p-4 text-xs"
                     >
-                      <div className="min-w-0 space-y-0.5">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-t1">{imp.file_name}</span>
+                          <span className="mono font-medium text-t1">{imp.file_name}</span>
                           <Badge tone={imp.source_role === "enrichment" ? "violet" : "iris"}>
                             {imp.source_role === "enrichment" ? "Enrichment" : "Canonical"}
                           </Badge>
@@ -422,30 +448,30 @@ export default function ImportsPage() {
                               <ShieldCheck className="size-3" /> Balance Verified
                             </Badge>
                           ) : (
-                            <Badge tone="ember">{imp.status}</Badge>
+                            <Badge tone={imp.status === "failed" ? "crit" : "ember"}>{imp.status}</Badge>
                           )}
                         </div>
-                        <div className="text-[11px] text-t3">
+                        <div className="mono text-[11px] text-t3">
                           {imp.provider || imp.file_format.toUpperCase()}
                           {imp.period_start && imp.period_end ? ` · ${imp.period_start} to ${imp.period_end}` : ""}
                         </div>
                         {imp.error_message && (
-                          <div className="mt-1 rounded-input border border-crit/30 bg-crit/10 px-2.5 py-1.5 text-[11px] text-crit">
+                          <div className="mono mt-2 rounded-input border border-crit/40 bg-terminal-warm px-3 py-2 text-[11px] text-crit">
                             {imp.error_message}
                           </div>
                         )}
                         {imp.warnings.length > 0 && (
-                          <div className="mt-1 text-[11px] text-med">{imp.warnings.join(" | ")}</div>
+                          <div className="mono mt-1 text-[11px] text-med">{imp.warnings.join(" | ")}</div>
                         )}
                       </div>
-                      <div className="flex items-center gap-4 text-right tabular-nums">
+                      <div className="mono flex items-center gap-5 text-right">
                         <div>
-                          <div className="font-medium text-t1">+{imp.rows_inserted} rows</div>
+                          <div className="font-medium text-chalk">+{imp.rows_inserted} rows</div>
                           <div className="text-[11px] text-t3">{imp.rows_skipped_dedup} deduped</div>
                         </div>
                         <div>
-                          <div className="flex items-center justify-end gap-1 font-medium text-t1">
-                            <CheckCircle2 className="size-3.5 text-mint" />${imp.estimated_cost_usd.toFixed(4)}
+                          <div className="flex items-center justify-end gap-1 font-medium text-signal">
+                            <CheckCircle2 className="size-3.5" />${imp.estimated_cost_usd.toFixed(4)}
                           </div>
                           <div className="text-[11px] text-t3">Gemini cost</div>
                         </div>

@@ -9,6 +9,7 @@ import {
   PageHeader,
   Skeleton,
   Switch,
+  TerminalCard,
   TextInput,
 } from "../components/kit";
 import { api } from "../lib/api";
@@ -63,7 +64,7 @@ export default function SettingsPage() {
         },
       });
       setSettings(updated);
-      setSavedMsg("Settings saved.");
+      setSavedMsg("Configuration saved.");
     } finally {
       setSaving(false);
     }
@@ -75,14 +76,15 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="System Configuration · Vertex AI ADC"
         title="Settings & AI Telemetry"
-        subtitle="Configure Gemini 4 model tiers, privacy retention, merchant rules, and full vault backups"
+        subtitle="Configure Gemini 4 model routing tiers, privacy retention, deterministic merchant rules, and vault backups"
         actions={
           <a
             href="/api/v1/settings/backup.json"
-            className="inline-flex h-8 items-center gap-1.5 rounded-input border border-line bg-card px-3 text-xs font-medium text-t1 hover:bg-raise"
+            className="t-ui inline-flex h-9 items-center gap-2 rounded-button border border-t1/70 bg-ground px-4 text-xs font-medium text-t1 hover:border-t1 hover:bg-raise"
           >
             <Download className="size-3.5" />
             <span>Download JSON Backup</span>
@@ -95,21 +97,23 @@ export default function SettingsPage() {
       ) : loading || !settings ? (
         <Skeleton className="h-72" />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card
-            title="Gemini 4 Model Routing & Preferences"
+            eyebrow="Model Routing"
+            title="Gemini 4 Tiers & Preferences"
             action={
               <Badge tone={settings.vertex_configured ? "mint" : "med"}>
                 {settings.vertex_configured
-                  ? `Vertex AI ADC (${settings.vertex_location})`
+                  ? `Vertex ADC (${settings.vertex_location})`
                   : "GCP Project Missing"}
               </Badge>
             }
           >
-            <form onSubmit={saveSettings} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={saveSettings} className="space-y-5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <Field label="Fast Tagger (Hydrogen)">
                   <TextInput
+                    className="mono"
                     value={settings.models.fast}
                     onChange={(e) =>
                       setSettings({ ...settings, models: { ...settings.models, fast: e.target.value } })
@@ -118,6 +122,7 @@ export default function SettingsPage() {
                 </Field>
                 <Field label="Vision OCR (Argon)">
                   <TextInput
+                    className="mono"
                     value={settings.models.vision}
                     onChange={(e) =>
                       setSettings({ ...settings, models: { ...settings.models, vision: e.target.value } })
@@ -126,6 +131,7 @@ export default function SettingsPage() {
                 </Field>
                 <Field label="Reconciler (Carbon)">
                   <TextInput
+                    className="mono"
                     value={settings.models.reconciler}
                     onChange={(e) =>
                       setSettings({
@@ -137,6 +143,7 @@ export default function SettingsPage() {
                 </Field>
                 <Field label="Advisor & Self-Heal (Neon)">
                   <TextInput
+                    className="mono"
                     value={settings.models.advisor}
                     onChange={(e) =>
                       setSettings({
@@ -148,12 +155,12 @@ export default function SettingsPage() {
                 </Field>
               </div>
 
-              <div className="space-y-3 border-t border-line pt-4">
-                <div className="flex items-center justify-between gap-3">
+              <div className="space-y-4 border-t border-divider pt-5">
+                <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="text-xs font-medium text-t1">Auto-purge raw uploaded statements</div>
-                    <div className="text-[11px] text-t3">
-                      Delete source PDF/Excel from storage immediately after balance-verified import
+                    <div className="mt-0.5 text-[11px] text-t3">
+                      Delete source PDF/Excel immediately after balance-verified import
                     </div>
                   </div>
                   <Switch
@@ -163,11 +170,13 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-t1">Count ATM withdrawals directly as cash spend</div>
-                    <div className="text-[11px] text-t3">
-                      Default routes ATM withdrawals to Cash Wallet as a transfer
+                    <div className="text-xs font-medium text-t1">
+                      Count ATM withdrawals directly as cash spend
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-t3">
+                      Default routes ATM withdrawals to Cash Wallet as an internal transfer
                     </div>
                   </div>
                   <Switch
@@ -178,8 +187,8 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-mint">{savedMsg || ""}</span>
+              <div className="flex items-center justify-between border-t border-divider pt-4">
+                <span className="mono text-xs text-signal">{savedMsg || ""}</span>
                 <Button variant="primary" type="submit" disabled={saving}>
                   {saving ? "Saving..." : "Save Configuration"}
                 </Button>
@@ -187,43 +196,66 @@ export default function SettingsPage() {
             </form>
           </Card>
 
-          <Card title="Gemini 4 Token & Cost Telemetry" subtitle="Estimated spend across statement imports">
+          <TerminalCard
+            title="telemetry://gemini.costs"
+            status={<Badge tone="info">{costs?.import_count ?? 0} imports</Badge>}
+          >
             {costs && (
-              <div className="space-y-4">
-                <div className="rounded-card border border-line bg-void p-4">
-                  <div className="text-xs text-t3">Cumulative estimated API spend ({costs.import_count} imports)</div>
-                  <div className="display mt-1 text-3xl font-medium text-t1 tabular-nums">
+              <div className="space-y-5">
+                <div className="rounded-card border border-signal bg-card p-5">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-ash">
+                    Cumulative estimated API spend
+                  </div>
+                  <div className="display mt-2 text-4xl font-medium text-chalk tabular-nums">
                     ${costs.total_estimated_cost_usd.toFixed(4)}
                   </div>
+                  <div className="mono mt-1.5 text-[11px] text-t3">
+                    project={settings.gcp_project_id || "unset"} · region={settings.vertex_location}
+                  </div>
                 </div>
+
                 <div className="space-y-2">
-                  {Object.entries(costs.by_model).map(([modelId, u]) => (
-                    <div
-                      key={modelId}
-                      className="flex items-center justify-between rounded-input border border-line bg-void px-3 py-2 text-xs"
-                    >
-                      <span className="font-medium text-t1">{modelId}</span>
-                      <span className="text-t3 tabular-nums">
-                        {u.input_tokens.toLocaleString()} in · {u.output_tokens.toLocaleString()} out
-                      </span>
-                    </div>
-                  ))}
+                  <div className="mono text-[11px] uppercase tracking-[0.06em] text-moss-70">
+                    Token Breakdown by Model
+                  </div>
+                  {Object.entries(costs.by_model).length === 0 ? (
+                    <p className="mono text-xs text-t3">// no token usage recorded yet</p>
+                  ) : (
+                    Object.entries(costs.by_model).map(([modelId, u]) => (
+                      <div
+                        key={modelId}
+                        className="mono flex items-center justify-between rounded-input border border-line bg-abyss px-3.5 py-2.5 text-xs"
+                      >
+                        <span className="text-lime">{modelId}</span>
+                        <span className="text-t2">
+                          {u.input_tokens.toLocaleString()} in · {u.output_tokens.toLocaleString()} out
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
-          </Card>
+          </TerminalCard>
 
-          <Card title="Saved Merchant Rules" subtitle="Executed locally before calling Gemini 4 (0 tokens)" className="lg:col-span-2">
+          <Card
+            eyebrow="Zero-Token Local Engine"
+            title="Saved Merchant Rules"
+            subtitle="Executed deterministically before invoking Gemini 4"
+            className="lg:col-span-2"
+          >
             {rules.length === 0 ? (
-              <p className="py-4 text-xs text-t3">No rules yet. Tag items in Needs Review to create rules automatically.</p>
+              <p className="py-4 text-xs text-t3">
+                No rules yet. Tag items in Needs Review to create rules automatically.
+              </p>
             ) : (
               <div className="divide-y divide-line">
                 {rules.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                  <div key={r.id} className="flex items-center justify-between gap-3 py-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="iris">{r.match_field}</Badge>
+                      <Badge tone="mint">{r.match_field}</Badge>
                       <Badge tone="info">{r.match_type}</Badge>
-                      <span className="font-medium text-t1">{r.pattern}</span>
+                      <span className="mono font-medium text-t1">{r.pattern}</span>
                     </div>
                     <Button size="sm" variant="ghost" onClick={() => void deleteRule(r.id)}>
                       <Trash2 className="size-3.5 text-crit" />

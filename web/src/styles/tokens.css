@@ -1,51 +1,127 @@
-/* The only file in web/src allowed to hold colour literals. */
+/* The only file in web/src allowed to hold colour literals.
+ * Fused design language:
+ *   1) Modal: phosphor terminal in a darkened server room (#000000, #181818, #212525, #485346, #7fee64, #ddffdc, sage/moss scale)
+ *   2) Sandclock: DeFi command terminal at midnight (#0a0a0a, #171717, #222222, #9b9b9b, #ffffff, #3fe280)
+ */
 @import "tailwindcss";
 
 @theme {
-  --color-void: #090a0c;
-  --color-card: #111111;
-  --color-raise: #18191c;
-  --color-line: #2a2b2f;
-  --color-input: #4a4b50;
-  --color-control: #5c5e63;
-  --color-t1: #ffffff;
-  --color-t2: #b3b3b3;
-  --color-t3: #95979e;
-  --color-iris: #5683da;
-  --color-ember: #ff8964;
-  --color-violet: #9984d8;
-  --color-mint: #3fcb7f;
-  --color-crit: #e5484d;
-  --color-high: #f76b15;
-  --color-med: #ffc53d;
-  --color-low: #5683da;
-  --color-info: #95979e;
-  --color-on-iris: #ffffff;
-  --color-on-white: #090a0c;
-  --color-beam-end: #ffffff;
-  --color-scrim: rgb(0 0 0 / 0.62);
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-display: Sora, Inter, sans-serif;
-  --radius-input: 6px;
+  /* Core dark surfaces (Modal + Sandclock fusion) */
+  --color-void: #000000;
+  --color-abyss: #0a0a0a;
+  --color-card: #171717;
+  --color-ground: #181818;
+  --color-raise: #212525;
+  --color-panel: #1f2a33;
+  --color-terminal-warm: #231c1c;
+
+  /* Structural hairlines */
+  --color-line: #222222;
+  --color-circuit: #485346;
+  --color-pine: #3e4a3c;
+  --color-divider: #1f2a33;
+  --color-input: #485346;
+  --color-control: #3e4a3c;
+
+  /* Phosphor & neutral typography */
+  --color-t1: #ddffdc;
+  --color-chalk: #ffffff;
+  --color-mint-frost: #def0dd;
+  --color-moss-80: #aed2a4;
+  --color-moss-70: #9cbf93;
+  --color-t2: #8cab87;
+  --color-ash: #9b9b9b;
+  --color-t3: #677d64;
+  --color-fern: #859984;
+  --color-deep-fern: #697368;
+
+  /* Rationed vivid green signals (LED status + money movement) */
+  --color-lime: #7fee64;
+  --color-signal: #3fe280;
+  --color-emerald: #18b759;
+  --color-emerald-deep: #09af58;
+  --color-on-signal: #0a0a0a;
+  --color-on-lime: #000000;
+  --color-on-chalk: #0a0a0a;
+
+  /* Semantic & chart tokens (harmonized to phosphor oscilloscope palette) */
+  --color-mint: #3fe280;
+  --color-iris: #7fee64;
+  --color-violet: #9cbf93;
+  --color-ember: #e59a54;
+  --color-med: #c7c95c;
+  --color-high: #e59a54;
+  --color-low: #859984;
+  --color-crit: #e5685d;
+  --color-info: #859984;
+  --color-on-iris: #0a0a0a;
+  --color-on-white: #0a0a0a;
+
+  /* Halo & overlays */
+  --color-halo: rgb(195 198 64 / 0.28);
+  --color-halo-green: rgb(127 238 100 / 0.16);
+  --color-scrim: rgb(0 0 0 / 0.72);
+
+  /* Typography */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Fira Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Geometry (Modal 8/12 + Sandclock 12/16/pill) */
+  --radius-input: 8px;
   --radius-card: 12px;
+  --radius-button: 12px;
+  --radius-cta: 16px;
   --radius-pill: 9999px;
-  --shadow-pop: 0 18px 48px -12px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.04);
+
+  /* Elevation: flat surfaces everywhere; single shadow allowed on nav & subtle popover */
+  --shadow-nav: 0 10px 15px -3px rgb(0 0 0 / 0.25), 0 4px 6px -4px rgb(0 0 0 / 0.2);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.65);
 }
 
+/* Optional Mint Frost light mode (derived from Modal light band #def0dd) */
 :root[data-theme="light"] {
-  --color-void: #ffffff;
-  --color-card: #f6f6f6;
-  --color-raise: #ececec;
-  --color-line: #d1d1d1;
-  --color-input: #c2c4c9;
-  --color-control: #8b8d93;
-  --color-t1: #090a0c;
-  --color-t2: #4a4b50;
-  --color-t3: #6b6d73;
-  --color-beam-end: #090a0c;
-  --color-scrim: rgb(9 10 12 / 0.5);
-  --shadow-pop: 0 18px 48px -12px rgb(9 10 12 / 0.35), 0 0 0 1px rgb(9 10 12 / 0.04);
-  --color-med: #b07d00;
-  --color-mint: #1f9d5c;
-  --color-ember: #e0603a;
+  --color-void: #f5faf4;
+  --color-abyss: #eef6ed;
+  --color-card: #ffffff;
+  --color-ground: #e5f2e3;
+  --color-raise: #def0dd;
+  --color-panel: #d5ead3;
+  --color-terminal-warm: #e8f1e6;
+  --color-line: #c4dac1;
+  --color-circuit: #7e9b79;
+  --color-pine: #9eb79a;
+  --color-divider: #c4dac1;
+  --color-input: #8ca787;
+  --color-control: #6f896b;
+  --color-t1: #0b140b;
+  --color-chalk: #000000;
+  --color-mint-frost: #162415;
+  --color-moss-80: #1f331e;
+  --color-moss-70: #2b4c28;
+  --color-t2: #365234;
+  --color-ash: #4f634d;
+  --color-t3: #566d54;
+  --color-fern: #2f542d;
+  --color-deep-fern: #496047;
+  --color-lime: #19a34c;
+  --color-signal: #158f43;
+  --color-emerald: #117c39;
+  --color-emerald-deep: #0b632c;
+  --color-on-signal: #ffffff;
+  --color-on-lime: #ffffff;
+  --color-on-chalk: #ffffff;
+  --color-on-iris: #ffffff;
+  --color-mint: #158f43;
+  --color-iris: #19a34c;
+  --color-violet: #2f542d;
+  --color-ember: #b95e1a;
+  --color-med: #8a7300;
+  --color-crit: #c43d33;
+  --color-info: #4f634d;
+  --color-halo: rgb(25 163 76 / 0.14);
+  --color-halo-green: rgb(25 163 76 / 0.12);
+  --color-scrim: rgb(11 20 11 / 0.45);
+  --shadow-nav: 0 8px 14px -4px rgb(11 20 11 / 0.08);
+  --shadow-pop: 0 12px 28px -8px rgb(11 20 11 / 0.16);
 }

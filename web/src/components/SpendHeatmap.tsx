@@ -18,14 +18,14 @@ export default function SpendHeatmap({
       <div className="grid grid-cols-7 gap-1.5">
         {cells.slice(-28).map((c) => {
           const ratio = Math.min(1, c.amount_minor / maxVal);
-          const intensity = Math.max(12, Math.round(ratio * 85));
+          const intensity = Math.max(8, Math.round(ratio * 78));
           return (
             <div
               key={c.date}
               title={`${c.date}: ${formatMoney(c.amount_minor, currency)}`}
-              className="flex aspect-square flex-col items-center justify-center rounded-input border border-line text-[10px] text-t1 tabular-nums transition-transform hover:scale-105"
+              className="t-ui mono flex aspect-square flex-col items-center justify-center rounded-[6px] border border-line text-[10px] text-t1 hover:border-signal"
               style={{
-                background: `color-mix(in srgb, var(--color-ember) ${intensity}%, var(--color-raise))`,
+                background: `color-mix(in srgb, var(--color-signal) ${intensity}%, var(--color-ground))`,
               }}
             >
               <span>{Number(c.date.slice(-2))}</span>
@@ -33,9 +33,9 @@ export default function SpendHeatmap({
           );
         })}
       </div>
-      <div className="flex items-center justify-between text-[11px] text-t3">
-        <span>Lower daily spend</span>
-        <span>Peak day: {formatMoney(maxVal, currency)}</span>
+      <div className="mono flex items-center justify-between text-[11px] text-ash">
+        <span>Low intensity</span>
+        <span>Peak: {formatMoney(maxVal, currency)}</span>
       </div>
     </div>
   );

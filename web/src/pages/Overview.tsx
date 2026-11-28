@@ -49,23 +49,15 @@ export default function OverviewPage() {
   const currency = me?.default_currency || "INR";
 
   return (
-    <div className="relative space-y-5">
-      <div
-        className="pointer-events-none absolute -top-20 -left-16 h-[220px] w-[min(520px,100%)]"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--color-iris) 16%, transparent), color-mix(in srgb, var(--color-ember) 6%, transparent) 50%, transparent 70%)",
-        }}
-      />
-
+    <div className="space-y-8">
       <PageHeader
+        eyebrow="Wealth Telemetry · Live Ledger"
         title="Overview"
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <span>Unified net worth and cash flow</span>
-            <span className="inline-flex items-center gap-1.5 text-xs">
-              <span className="size-2 rounded-pill bg-mint shadow-[0_0_8px_var(--color-mint)]" aria-hidden />
+          <span className="inline-flex flex-wrap items-center gap-2.5">
+            <span>Unified net worth and true cash flow</span>
+            <span className="mono inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.06em] text-signal">
+              <span className="size-2 rounded-pill bg-signal" aria-hidden />
               Live
             </span>
             {view && view.data.meta.needs_review_count > 0 && (
@@ -78,7 +70,7 @@ export default function OverviewPage() {
         actions={
           <>
             <RangePicker range={range} onChange={setRange} />
-            <Button variant="primary" size="sm" onClick={() => setAdvisorOpen(true)}>
+            <Button variant="accent" size="sm" onClick={() => setAdvisorOpen(true)}>
               <Sparkles className="size-3.5" />
               <span>Ask AI</span>
             </Button>
@@ -89,28 +81,29 @@ export default function OverviewPage() {
       {error ? (
         <ErrorState message={error} retry={() => void load()} />
       ) : !view ? (
-        <div role="status" aria-label="Loading overview" className="space-y-4">
+        <div role="status" aria-label="Loading overview" className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-[124px]" />
+              <Skeleton key={i} className="h-[132px]" />
             ))}
           </div>
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <Skeleton className="h-[310px]" />
-            <Skeleton className="h-[310px]" />
+          <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+            <Skeleton className="h-[340px]" />
+            <Skeleton className="h-[340px]" />
           </div>
         </div>
       ) : (
         <div
           aria-busy={loading}
-          className={loading ? "space-y-5 opacity-60 transition-opacity" : "space-y-5 transition-opacity"}
+          className={loading ? "space-y-8 opacity-60 transition-opacity" : "space-y-8 transition-opacity"}
         >
+          {/* KPI strip: Net Worth carries Sandclock's 1px Signal Mint live border */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <KpiCard
               label="Net Worth"
               valueMinor={view.data.kpis.net_worth_minor}
               currency={currency}
-              dotColor="var(--color-iris)"
+              highlight
               href={`/accounts${suffix}`}
               note={`Assets ${formatCompactMoney(view.data.kpis.total_assets_minor, currency)} - Debt ${formatCompactMoney(view.data.kpis.total_liabilities_minor, currency)}`}
             />
@@ -120,7 +113,7 @@ export default function OverviewPage() {
               prevMinor={view.data.kpis.prev.inflow_minor}
               dir="upGood"
               currency={currency}
-              dotColor="var(--color-mint)"
+              dotColor="var(--color-signal)"
               compare={prevPhrase(view.range)}
             />
             <KpiCard
@@ -144,7 +137,7 @@ export default function OverviewPage() {
               prevMinor={view.data.kpis.prev.net_savings_minor}
               dir="upGood"
               currency={currency}
-              dotColor="var(--color-mint)"
+              dotColor="var(--color-lime)"
               note={`Savings rate: ${view.data.kpis.savings_rate_pct}%`}
             />
             <KpiCard
@@ -153,45 +146,57 @@ export default function OverviewPage() {
               prevMinor={view.data.kpis.prev.investments_minor}
               dir="upGood"
               currency={currency}
-              dotColor="var(--color-violet)"
+              dotColor="var(--color-moss-70)"
               compare={prevPhrase(view.range)}
               note={`ATM cash: ${formatCompactMoney(view.data.kpis.cash_withdrawals_minor, currency)}`}
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
             <Card
+              eyebrow="Cash Flow Oscilloscope"
               title={`Cash flow (${view.data.range.bucket})`}
               subtitle="Inflow vs true spend and wealth allocations"
-              action={<span className="text-xs text-t3">{rangeLabel(view.range)}</span>}
+              action={<span className="mono text-[11px] text-ash">{rangeLabel(view.range)}</span>}
             >
               <Suspense fallback={<Skeleton className="h-64" />}>
                 <CashFlowChart trend={view.data.trend} currency={currency} />
               </Suspense>
             </Card>
 
-            <Card title="Spend by category" subtitle="Excluding internal self-transfers">
+            <Card
+              eyebrow="Category Allocation"
+              title="Spend by category"
+              subtitle="Excluding internal self-transfers"
+            >
               <Suspense fallback={<Skeleton className="h-44" />}>
                 <CategoryDonut categories={view.data.categories} currency={currency} />
               </Suspense>
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card title="Top merchants" subtitle={rangeLabel(view.range)}>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <Card
+              eyebrow="Counterparties"
+              title="Top merchants"
+              subtitle={rangeLabel(view.range)}
+            >
               {view.data.top_merchants.length === 0 ? (
                 <p className="py-8 text-center text-xs text-t3">No merchant activity in range.</p>
               ) : (
-                <ul className="space-y-2.5">
+                <ul className="divide-y divide-line">
                   {view.data.top_merchants.slice(0, 6).map((m) => (
-                    <li key={m.merchant} className="flex items-center justify-between gap-2 text-xs">
+                    <li
+                      key={m.merchant}
+                      className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-xs"
+                    >
                       <div className="min-w-0">
                         <div className="truncate font-medium text-t1">{m.merchant}</div>
-                        <div className="text-[11px] text-t3">
+                        <div className="mono text-[11px] text-t3">
                           {m.category} · {m.count} txns
                         </div>
                       </div>
-                      <span className="shrink-0 font-medium text-t1 tabular-nums">
+                      <span className="mono shrink-0 font-medium text-chalk">
                         {formatMoney(m.amount_minor, currency)}
                       </span>
                     </li>
@@ -200,37 +205,50 @@ export default function OverviewPage() {
               )}
             </Card>
 
-            <Card title="Daily spend heatmap" subtitle="Last 28 active days in window">
+            <Card
+              eyebrow="Cadence Matrix"
+              title="Daily spend heatmap"
+              subtitle="Last 28 active days in window"
+            >
               <SpendHeatmap cells={view.data.heatmap} currency={currency} />
             </Card>
 
             <Card
+              eyebrow="Fixed Outflows"
               title="Recurring commitments"
               subtitle={`${view.data.recurring_summary.active_count} active series`}
               action={
-                <Link to={`/recurring${suffix}`} className="text-xs text-iris hover:underline">
+                <Link
+                  to={`/recurring${suffix}`}
+                  className="t-ui rounded-pill border border-circuit px-2.5 py-1 text-[11px] font-medium text-fern hover:border-signal hover:text-t1"
+                >
                   View all
                 </Link>
               }
             >
-              <div className="mb-3 rounded-input border border-line bg-void px-3 py-2">
-                <div className="text-[11px] text-t3">Estimated monthly fixed outflow</div>
-                <div className="display text-lg font-medium text-t1 tabular-nums">
+              <div className="mb-4 rounded-input border border-circuit bg-ground px-3.5 py-3">
+                <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-ash">
+                  Estimated monthly fixed outflow
+                </div>
+                <div className="display mt-1 text-xl font-medium text-chalk tabular-nums">
                   {formatMoney(view.data.recurring_summary.monthly_commitment_minor, currency)}
                 </div>
               </div>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-line">
                 {view.data.recurring_summary.upcoming.slice(0, 4).map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 text-xs">
+                  <li
+                    key={r.id}
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-xs"
+                  >
                     <div className="min-w-0">
                       <div className="truncate text-t1">{r.merchant_clean}</div>
-                      <div className="text-[11px] text-t3">
+                      <div className="mono text-[11px] text-t3">
                         {r.cadence} · next {r.next_expected_date || "TBD"}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {r.price_changed && <Badge tone="ember">Changed</Badge>}
-                      <span className="font-medium text-t1 tabular-nums">
+                      <span className="mono font-medium text-chalk">
                         {formatCompactMoney(r.typical_amount_minor, currency)}
                       </span>
                     </div>
