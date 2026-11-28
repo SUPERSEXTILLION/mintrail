@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router";
+import { isDemoBuild } from "../dev/fixtures";
 import AccountsPage from "../pages/Accounts";
 import DevKitPage from "../pages/DevKit";
 import ImportsPage from "../pages/Imports";
@@ -27,9 +28,13 @@ function Gate() {
   return <Shell />;
 }
 
+function AppRouter({ children }: { children: ReactNode }) {
+  return isDemoBuild() ? <HashRouter>{children}</HashRouter> : <BrowserRouter>{children}</BrowserRouter>;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <AppRouter>
       <SessionProvider>
         <Suspense
           fallback={
@@ -54,6 +59,6 @@ export default function App() {
           </Routes>
         </Suspense>
       </SessionProvider>
-    </BrowserRouter>
+    </AppRouter>
   );
 }

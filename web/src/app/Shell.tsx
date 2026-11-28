@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { cx, MintrailLogoMark, Popover, RING } from "../components/kit";
+import { isDemoBuild } from "../dev/fixtures";
 import { isLight, toggleTheme } from "../lib/theme";
 import { useSession } from "./session";
 
@@ -40,9 +41,26 @@ export default function Shell() {
   if (!me) return null;
 
   const shortName = (me.display_name || me.email.split("@")[0]).split(/\s+/)[0];
+  const demoMode = isDemoBuild();
 
   return (
     <div className="flex min-h-screen flex-col bg-abyss text-t2">
+      {demoMode && (
+        <div className="border-b border-signal/30 bg-ground px-4 py-1.5 text-center text-[11px] text-t2">
+          <span className="mono text-signal">LIVE INTERACTIVE DEMO</span>
+          <span className="mx-2 text-t3">·</span>
+          <span>Synthetic multi-currency vault (all edits stay locally in your browser)</span>
+          <span className="mx-2 text-t3">·</span>
+          <a
+            href="https://github.com/SUPERSEXTILLION/mintrail"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-chalk underline decoration-signal underline-offset-2 hover:text-signal"
+          >
+            Self-Host on GitHub
+          </a>
+        </div>
+      )}
       {/* Modal Carbon Veil + Sandclock 3px Signal Mint active-underline top navigation bar */}
       <header className="sticky top-0 z-30 h-16 w-full border-b border-divider bg-raise/90 shadow-[var(--shadow-nav)] backdrop-blur-[10px]">
         <div className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">

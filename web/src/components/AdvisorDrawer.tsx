@@ -1,7 +1,14 @@
 import { ArrowUp, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { isFixtureMode } from "../dev/fixtures";
-import { api } from "../lib/api";
+import {
+  FIXTURE_ACCOUNTS,
+  FIXTURE_OVERVIEW,
+  FIXTURE_RECURRING,
+  FIXTURE_REPORTS,
+  FIXTURE_TRANSACTIONS,
+  isFixtureMode,
+} from "../dev/fixtures";
+import { formatMoney } from "../lib/format";
 import type { Range } from "../lib/range";
 import AgUiBlocks, { type AgUiBlock } from "./AgUiBlocks";
 import { Button, MintrailLogoMark, Modal, TextInput } from "./kit";
@@ -98,15 +105,118 @@ export default function AdvisorDrawer({
 
     try {
       if (isFixtureMode()) {
-        const res = await api<{ answer: string }>("/api/v1/advisor/ask", {
-          method: "POST",
-          body: payload,
-        });
+        const ql = trimmed.toLowerCase();
+        const blocks: AgUiBlock[] = [];
+        const tools: ToolTrace[] = [];
+        let answer = "";
+
+        if (ql.includes("account") || ql.includes("net worth") || ql.includes("wealth")) {
+          tools.push({ id: "f1", name: "list_accounts", status: "done", result: "14 accounts" });
+          blocks.push({
+            kind: "accounts_grid",
+            title: "Unified Multi-Currency Balance Sheet",
+            net_worth: formatMoney(FIXTURE_ACCOUNTS.summary.net_worth_minor, "INR"),
+            accounts: FIXTURE_ACCOUNTS.items.slice(0, 8).map((a) => ({
+              id: a.id,
+              name: a.name,
+              kind: a.kind,
+              institution: a.institution,
+              is_liability: a.is_liability,
+              balance: formatMoney(a.converted_balance_minor ?? a.current_balance_minor, "INR"),
+            })),
+          });
+          answer =
+            "### Net Worth Breakdown\n\n- **Total Assets:** ₹18.37L across Indian banks, FDs, RDs, EPF, 24K Gold, Chits, US ETFs (`USD`), and BTC (`USD`)\n- **Total Liabilities:** ₹82.26K (`4.5%` debt-to-asset ratio)\n- **Net Worth:** **₹17.55L** (multi-currency USD holdings converted automatically at `1 USD = 84.50 INR`).";
+        } else if (ql.includes("monthly") || ql.includes("cash flow")) {
+          tools.push(
+            { id: "f1", name: "get_data_coverage", status: "done", result: "12 months" },
+            { id: "f2", name: "get_monthly_breakdown", status: "done", result: "6 months" },
+          );
+          blocks.push({
+            kind: "monthly_chart",
+            title: "Monthly Cash Flow",
+            subtitle: "2025-10 to 2026-03",
+            points: FIXTURE_REPORTS.money_in_out.map((m) => ({
+              month: m.month,
+              inflow_minor: m.inflow_minor,
+              spend_minor: m.outflow_minor,
+              net_minor: m.net_minor,
+            })),
+          });
+          answer =
+            "### Monthly Cash Flow Summary\n\nYour savings rate averaged **58.5%** over the last 6 months, peaking at **63.8%** in February 2026 as discretionary outflows dropped to ₹32.9K while inflow stayed steady around ₹91K/mo.";
+        } else if (ql.includes("recurring") || ql.includes("bill") || ql.includes("largest")) {
+          tools.push(
+            { id: "f1", name: "list_recurring_commitments", status: "done", result: "6 active" },
+            { id: "f2", name: "search_transactions", status: "done", result: "Top ledger entries" },
+          );
+          blocks.push({
+            kind: "recurring_list",
+            title: "Active Recurring Commitments",
+            subtitle: `Monthly fixed outflow ${formatMoney(FIXTURE_RECURRING.monthly_commitment_minor, "INR")}`,
+            items: FIXTURE_RECURRING.items.map((r) => ({
+              merchant: r.merchant_clean,
+              category: r.category_name,
+              direction: r.direction,
+              cadence: r.cadence,
+              typical_amount: formatMoney(r.typical_amount_minor, "INR"),
+              price_changed: r.price_changed,
+            })),
+          });
+          blocks.push({
+            kind: "transactions_table",
+            title: "Recent Notable Transactions",
+            rows: FIXTURE_TRANSACTIONS.slice(0, 5).map((t) => ({
+              date: t.txn_date,
+              merchant: t.enrichment_title || t.merchant_clean,
+              category: t.category_name,
+              account: t.account_name,
+              direction: t.direction,
+              amount: formatMoney(t.amount_minor, "INR"),
+            })),
+          });
+          answer =
+            "### Commitments & Alerts\n\n- **Fixed Monthly Outflows:** **₹21,584/mo** across SBI RD, Course EMI, LIC, Utilities, and AI Subscriptions.\n- **Price Increase Flag:** `Claude AI Subscription` increased from ₹1,850 to ₹2,147.31 on the latest cycle.";
+        } else {
+          tools.push(
+            { id: "f1", name: "get_spending_summary", status: "done", result: "March 2026" },
+            { id: "f2", name: "get_data_coverage", status: "done", result: "184 txns" },
+          );
+          const totalSpend = FIXTURE_OVERVIEW.categories.reduce((acc, c) => acc + c.amount_minor, 0) || 1;
+          blocks.push({
+            kind: "kpi_grid",
+            title: "Financial Summary (March 2026)",
+            items: [
+              { label: "Total Inflow", value: formatMoney(FIXTURE_OVERVIEW.kpis.inflow_minor, "INR"), tone: "positive" },
+              { label: "True Spend", value: formatMoney(FIXTURE_OVERVIEW.kpis.true_spend_minor, "INR"), tone: "negative" },
+              { label: "Net Savings", value: formatMoney(FIXTURE_OVERVIEW.kpis.net_savings_minor, "INR"), sub: "61.9% rate", tone: "highlight" },
+              { label: "Invested", value: formatMoney(FIXTURE_OVERVIEW.kpis.investments_minor, "INR") },
+            ],
+          });
+          blocks.push({
+            kind: "category_bars",
+            title: "Top Spend Categories",
+            subtitle: "Excluding internal transfers",
+            items: FIXTURE_OVERVIEW.categories.map((c) => ({
+              name: c.name,
+              amount_minor: c.amount_minor,
+              formatted: formatMoney(c.amount_minor, "INR"),
+              pct: Math.round((c.amount_minor / totalSpend) * 100),
+              count: c.count,
+              color_token: c.color_token,
+            })),
+          });
+          answer =
+            "### Key Insights\n\nYour March savings rate improved to **61.9%** (`+5.0 pts` vs prior month). **Food & Dining** (₹8,120) and **Groceries** (₹6,480) accounted for half of discretionary spend, while ₹22,000 went directly into RD, Gold, and Chit investments.";
+        }
+
+        await new Promise((r) => setTimeout(r, 220));
         updateAssistantMsg(asstMsgId, (m) => ({
           ...m,
-          text: res.answer,
+          text: answer,
+          blocks,
+          tools,
           streaming: false,
-          tools: [{ id: "f1", name: "get_spending_summary", status: "done", result: "Fixture ledger" }],
         }));
         return;
       }

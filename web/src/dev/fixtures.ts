@@ -17,7 +17,12 @@ import type {
   UserSettingsData,
 } from "../lib/types";
 
+export function isDemoBuild(): boolean {
+  return import.meta.env.VITE_DEMO_MODE === "1";
+}
+
 export function isFixtureMode(): boolean {
+  if (isDemoBuild()) return true;
   if (typeof window === "undefined") return false;
   return new URLSearchParams(window.location.search).get("fixtures") === "1";
 }
@@ -65,17 +70,23 @@ export const FIXTURE_ACCOUNTS: { items: AccountItem[]; summary: AccountsSummary 
     { id: 7, name: "SBI Monthly RD", kind: "rd", institution: "State Bank of India", account_mask: "5577", currency: "INR", is_liability: false, current_balance_minor: 5000000, balance_as_of: "2026-03-31", metadata: { installment_minor: 1000000, interest_rate_bps: 680 }, is_archived: false, pending_links: 0 },
     { id: 8, name: "Groww Equity SIPs", kind: "mutual_fund", institution: "Groww", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 18500000, balance_as_of: "2026-03-31", metadata: { invested_minor: 15800000 }, is_archived: false, pending_links: 0 },
     { id: 9, name: "EPF Account", kind: "epf", institution: "EPFO", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 24200000, balance_as_of: "2026-03-31", metadata: { interest_rate_bps: 825 }, is_archived: false, pending_links: 0 },
-    { id: 10, name: "24K Physical & Scheme Gold", kind: "gold", institution: "Offline Vault", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 19500000, balance_as_of: "2026-03-31", metadata: { weight_grams: 26, purity_karat: 24, manual_rate_per_gram_minor: 750000 }, is_archived: false, pending_links: 1 },
-    { id: 11, name: "Family Chit Group", kind: "chit", institution: "Local Organizer", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 7200000, balance_as_of: "2026-03-31", metadata: { total_pot_minor: 12000000, monthly_installment_minor: 600000, tenure_months: 20, paid_months: 12 }, is_archived: false, pending_links: 0 },
-    { id: 12, name: "Course EMI Loan", kind: "loan", institution: "Aditya Birla Finance", account_mask: "", currency: "INR", is_liability: true, current_balance_minor: 6776000, balance_as_of: "2026-03-31", metadata: { emi_minor: 677600, interest_rate_bps: 1100 }, is_archived: false, pending_links: 0 },
+    { id: 10, name: "24K Physical & Scheme Gold", kind: "gold", institution: "Offline Vault", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 19500000, converted_balance_minor: 19500000, base_currency: "INR", balance_as_of: "2026-03-31", metadata: { weight_grams: 26, purity_karat: 24, manual_rate_per_gram_minor: 750000 }, is_archived: false, pending_links: 1 },
+    { id: 11, name: "Family Chit Group", kind: "chit", institution: "Local Organizer", account_mask: "", currency: "INR", is_liability: false, current_balance_minor: 7200000, converted_balance_minor: 7200000, base_currency: "INR", balance_as_of: "2026-03-31", metadata: { total_pot_minor: 12000000, monthly_installment_minor: 600000, tenure_months: 20, paid_months: 12 }, is_archived: false, pending_links: 0 },
+    { id: 12, name: "Course EMI Loan", kind: "loan", institution: "Aditya Birla Finance", account_mask: "", currency: "INR", is_liability: true, current_balance_minor: 6776000, converted_balance_minor: 6776000, base_currency: "INR", balance_as_of: "2026-03-31", metadata: { emi_minor: 677600, interest_rate_bps: 1100 }, is_archived: false, pending_links: 0 },
+    { id: 13, name: "IBKR US Tech ETFs", kind: "stock", institution: "Interactive Brokers", account_mask: "3104", currency: "USD", is_liability: false, current_balance_minor: 450000, converted_balance_minor: 38025000, base_currency: "INR", balance_as_of: "2026-03-31", metadata: {}, is_archived: false, pending_links: 0 },
+    { id: 14, name: "Ledger BTC Vault", kind: "crypto", institution: "Self-Custody", account_mask: "", currency: "USD", is_liability: false, current_balance_minor: 280000, converted_balance_minor: 23660000, base_currency: "INR", balance_as_of: "2026-03-31", metadata: { symbol: "BTC", quantity: 0.032, unit_price_minor: 8750000 }, is_archived: false, pending_links: 0 },
   ],
   summary: {
-    total_assets_minor: 122030616,
+    base_currency: "INR",
+    total_assets_minor: 183715616,
     total_liabilities_minor: 8226000,
-    net_worth_minor: 113804616,
+    net_worth_minor: 175489616,
+    debt_to_asset_pct: 4.5,
     liquid_minor: 8630616,
     fixed_income_minor: 44000000,
-    market_minor: 18500000,
+    market_minor: 56525000,
+    crypto_minor: 23660000,
+    property_vehicle_minor: 0,
     offline_retirement_minor: 50900000,
     liabilities_minor: 8226000,
   },

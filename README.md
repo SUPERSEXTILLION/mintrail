@@ -45,6 +45,13 @@
   </p>
 
   <p>
+    <a href="https://supersextillion.github.io/mintrail/">
+      <img src="https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20App-7fee64?style=for-the-badge&labelColor=171717" alt="Try Live Interactive Demo" />
+    </a>
+  </p>
+
+  <p>
+    <a href="https://supersextillion.github.io/mintrail/"><strong>Live Demo</strong></a> &middot;
     <a href="#product-showcase"><strong>Screenshots</strong></a> &middot;
     <a href="#why-mintrail"><strong>Why Mintrail</strong></a> &middot;
     <a href="#architecture"><strong>Architecture</strong></a> &middot;
