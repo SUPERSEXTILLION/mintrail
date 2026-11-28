@@ -1,13 +1,7 @@
 import { ArrowUp, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import {
-  FIXTURE_ACCOUNTS,
-  FIXTURE_OVERVIEW,
-  FIXTURE_RECURRING,
-  FIXTURE_REPORTS,
-  FIXTURE_TRANSACTIONS,
-  isFixtureMode,
-} from "../dev/fixtures";
+import { getDemoEngine } from "../dev/demoEngine";
+import { isFixtureMode } from "../dev/fixtures";
 import { formatMoney } from "../lib/format";
 import type { Range } from "../lib/range";
 import AgUiBlocks, { type AgUiBlock } from "./AgUiBlocks";
@@ -105,112 +99,123 @@ export default function AdvisorDrawer({
 
     try {
       if (isFixtureMode()) {
+        const engine = getDemoEngine();
+        const cur = engine.user.default_currency || "INR";
+        const rangeParams = new URLSearchParams();
+        if ("from" in range) {
+          rangeParams.set("from", range.from);
+          rangeParams.set("to", range.to);
+        } else {
+          rangeParams.set("range", range.preset);
+        }
         const ql = trimmed.toLowerCase();
         const blocks: AgUiBlock[] = [];
         const tools: ToolTrace[] = [];
         let answer = "";
 
         if (ql.includes("account") || ql.includes("net worth") || ql.includes("wealth")) {
-          tools.push({ id: "f1", name: "list_accounts", status: "done", result: "14 accounts" });
+          const accts = engine.getAccountsPayload();
+          tools.push({ id: "f1", name: "list_accounts", status: "done", result: `${accts.items.length} accounts` });
           blocks.push({
             kind: "accounts_grid",
             title: "Unified Multi-Currency Balance Sheet",
-            net_worth: formatMoney(FIXTURE_ACCOUNTS.summary.net_worth_minor, "INR"),
-            accounts: FIXTURE_ACCOUNTS.items.slice(0, 8).map((a) => ({
+            net_worth: formatMoney(accts.summary.net_worth_minor, cur),
+            accounts: accts.items.slice(0, 8).map((a) => ({
               id: a.id,
               name: a.name,
               kind: a.kind,
               institution: a.institution,
               is_liability: a.is_liability,
-              balance: formatMoney(a.converted_balance_minor ?? a.current_balance_minor, "INR"),
+              balance: formatMoney(a.converted_balance_minor ?? a.current_balance_minor, cur),
             })),
           });
-          answer =
-            "### Net Worth Breakdown\n\n- **Total Assets:** ₹18.37L across Indian banks, FDs, RDs, EPF, 24K Gold, Chits, US ETFs (`USD`), and BTC (`USD`)\n- **Total Liabilities:** ₹82.26K (`4.5%` debt-to-asset ratio)\n- **Net Worth:** **₹17.55L** (multi-currency USD holdings converted automatically at `1 USD = 84.50 INR`).";
+          answer = `### Net Worth Breakdown\n\n- **Total Assets:** ${formatMoney(accts.summary.total_assets_minor, cur)} across Indian banks, FDs, RDs, EPF, 24K Gold, Chits, US ETFs (\`USD\`), and BTC (\`USD\`)\n- **Total Liabilities:** ${formatMoney(accts.summary.total_liabilities_minor, cur)} (\`${accts.summary.debt_to_asset_pct ?? 0}%\` debt-to-asset ratio)\n- **Net Worth:** **${formatMoney(accts.summary.net_worth_minor, cur)}** in \`${cur}\`.`;
         } else if (ql.includes("monthly") || ql.includes("cash flow")) {
+          const rep = engine.getReports(new URLSearchParams("range=1Y"));
           tools.push(
-            { id: "f1", name: "get_data_coverage", status: "done", result: "12 months" },
-            { id: "f2", name: "get_monthly_breakdown", status: "done", result: "6 months" },
+            { id: "f1", name: "get_data_coverage", status: "done", result: "18 months" },
+            { id: "f2", name: "get_monthly_breakdown", status: "done", result: `${rep.money_in_out.length} months` },
           );
           blocks.push({
             kind: "monthly_chart",
             title: "Monthly Cash Flow",
-            subtitle: "2025-10 to 2026-03",
-            points: FIXTURE_REPORTS.money_in_out.map((m) => ({
+            subtitle: `${rep.range.from} to ${rep.range.to}`,
+            points: rep.money_in_out.map((m) => ({
               month: m.month,
               inflow_minor: m.inflow_minor,
               spend_minor: m.outflow_minor,
               net_minor: m.net_minor,
             })),
           });
-          answer =
-            "### Monthly Cash Flow Summary\n\nYour savings rate averaged **58.5%** over the last 6 months, peaking at **63.8%** in February 2026 as discretionary outflows dropped to ₹32.9K while inflow stayed steady around ₹91K/mo.";
+          answer = `### Monthly Cash Flow Summary (${rep.range.from} to ${rep.range.to})\n\n- **Total Inflow:** ${formatMoney(rep.income_statement.inflow_minor, cur)}\n- **True Spend:** ${formatMoney(rep.income_statement.true_spend_minor, cur)}\n- **Net Savings:** **${formatMoney(rep.income_statement.net_savings_minor, cur)}** (**${rep.income_statement.savings_rate_pct}%** savings rate) plus ${formatMoney(rep.income_statement.investments_minor, cur)} invested.`;
         } else if (ql.includes("recurring") || ql.includes("bill") || ql.includes("largest")) {
+          const rec = engine.getRecurringPayload();
+          const txns = engine.getTransactions(new URLSearchParams("sort_by=amount_desc&limit=5"));
           tools.push(
-            { id: "f1", name: "list_recurring_commitments", status: "done", result: "6 active" },
+            { id: "f1", name: "list_recurring_commitments", status: "done", result: `${rec.items.length} active` },
             { id: "f2", name: "search_transactions", status: "done", result: "Top ledger entries" },
           );
           blocks.push({
             kind: "recurring_list",
             title: "Active Recurring Commitments",
-            subtitle: `Monthly fixed outflow ${formatMoney(FIXTURE_RECURRING.monthly_commitment_minor, "INR")}`,
-            items: FIXTURE_RECURRING.items.map((r) => ({
+            subtitle: `Monthly fixed outflow ${formatMoney(rec.monthly_commitment_minor, cur)}`,
+            items: rec.items.slice(0, 6).map((r) => ({
               merchant: r.merchant_clean,
               category: r.category_name,
               direction: r.direction,
               cadence: r.cadence,
-              typical_amount: formatMoney(r.typical_amount_minor, "INR"),
+              typical_amount: formatMoney(r.typical_amount_minor, cur),
               price_changed: r.price_changed,
             })),
           });
           blocks.push({
             kind: "transactions_table",
-            title: "Recent Notable Transactions",
-            rows: FIXTURE_TRANSACTIONS.slice(0, 5).map((t) => ({
+            title: "Largest Ledger Entries",
+            rows: txns.items.map((t) => ({
               date: t.txn_date,
               merchant: t.enrichment_title || t.merchant_clean,
               category: t.category_name,
               account: t.account_name,
               direction: t.direction,
-              amount: formatMoney(t.amount_minor, "INR"),
+              amount: formatMoney(t.amount_minor, cur),
             })),
           });
-          answer =
-            "### Commitments & Alerts\n\n- **Fixed Monthly Outflows:** **₹21,584/mo** across SBI RD, Course EMI, LIC, Utilities, and AI Subscriptions.\n- **Price Increase Flag:** `Claude AI Subscription` increased from ₹1,850 to ₹2,147.31 on the latest cycle.";
+          answer = `### Commitments & Alerts\n\n- **Fixed Monthly Outflows:** **${formatMoney(rec.monthly_commitment_minor, cur)}/mo** across Rent, SIPs, SBI RD, Course EMI, LIC, and Utilities.\n- **Price Increase Flag:** \`Claude AI Subscription\` rose from ₹1,850 to ₹2,147 on recent billing cycles.`;
         } else {
+          const ov = engine.getOverview(rangeParams);
           tools.push(
-            { id: "f1", name: "get_spending_summary", status: "done", result: "March 2026" },
-            { id: "f2", name: "get_data_coverage", status: "done", result: "184 txns" },
+            { id: "f1", name: "get_spending_summary", status: "done", result: `${ov.range.from} to ${ov.range.to}` },
+            { id: "f2", name: "get_data_coverage", status: "done", result: `${ov.meta.transaction_count} txns` },
           );
-          const totalSpend = FIXTURE_OVERVIEW.categories.reduce((acc, c) => acc + c.amount_minor, 0) || 1;
+          const totalSpend = ov.categories.reduce((acc, c) => acc + c.amount_minor, 0) || 1;
           blocks.push({
             kind: "kpi_grid",
-            title: "Financial Summary (March 2026)",
+            title: `Financial Summary (${ov.range.from} to ${ov.range.to})`,
             items: [
-              { label: "Total Inflow", value: formatMoney(FIXTURE_OVERVIEW.kpis.inflow_minor, "INR"), tone: "positive" },
-              { label: "True Spend", value: formatMoney(FIXTURE_OVERVIEW.kpis.true_spend_minor, "INR"), tone: "negative" },
-              { label: "Net Savings", value: formatMoney(FIXTURE_OVERVIEW.kpis.net_savings_minor, "INR"), sub: "61.9% rate", tone: "highlight" },
-              { label: "Invested", value: formatMoney(FIXTURE_OVERVIEW.kpis.investments_minor, "INR") },
+              { label: "Total Inflow", value: formatMoney(ov.kpis.inflow_minor, cur), tone: "positive" },
+              { label: "True Spend", value: formatMoney(ov.kpis.true_spend_minor, cur), tone: "negative" },
+              { label: "Net Savings", value: formatMoney(ov.kpis.net_savings_minor, cur), sub: `${ov.kpis.savings_rate_pct}% rate`, tone: "highlight" },
+              { label: "Invested", value: formatMoney(ov.kpis.investments_minor, cur) },
             ],
           });
           blocks.push({
             kind: "category_bars",
             title: "Top Spend Categories",
-            subtitle: "Excluding internal transfers",
-            items: FIXTURE_OVERVIEW.categories.map((c) => ({
+            subtitle: `${ov.range.from} to ${ov.range.to}`,
+            items: ov.categories.slice(0, 6).map((c) => ({
               name: c.name,
               amount_minor: c.amount_minor,
-              formatted: formatMoney(c.amount_minor, "INR"),
+              formatted: formatMoney(c.amount_minor, cur),
               pct: Math.round((c.amount_minor / totalSpend) * 100),
               count: c.count,
               color_token: c.color_token,
             })),
           });
-          answer =
-            "### Key Insights\n\nYour March savings rate improved to **61.9%** (`+5.0 pts` vs prior month). **Food & Dining** (₹8,120) and **Groceries** (₹6,480) accounted for half of discretionary spend, while ₹22,000 went directly into RD, Gold, and Chit investments.";
+          const topCat = ov.categories[0];
+          answer = `### Key Insights (${ov.range.label})\n\nAcross **${ov.meta.transaction_count} transactions** from \`${ov.range.from}\` to \`${ov.range.to}\`, your net savings rate was **${ov.kpis.savings_rate_pct}%** (${formatMoney(ov.kpis.net_savings_minor, cur)}).${topCat ? ` Your top expense category was **${topCat.name}** at **${formatMoney(topCat.amount_minor, cur)}** (${topCat.count} txns).` : ""}`;
         }
 
-        await new Promise((r) => setTimeout(r, 220));
+        await new Promise((r) => setTimeout(r, 200));
         updateAssistantMsg(asstMsgId, (m) => ({
           ...m,
           text: answer,
