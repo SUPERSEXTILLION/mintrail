@@ -144,6 +144,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
                 state["file_bytes"],
                 password=state.get("pdf_password"),
                 pages_per_chunk=4,
+                max_pages=deps.settings.max_pdf_pages,
             )
             return {"chunks": chunks, "chunk_outputs": {}, "retry_count": 0, "warnings": []}
         return {"chunks": [], "chunk_outputs": {}, "retry_count": 0, "warnings": []}
@@ -157,22 +158,43 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
         if fmt == "pdf":
             vision_model = models["vision"]
             chunks = state["chunks"]
+            sem = asyncio.Semaphore(4)
 
             async def _run_chunk(chunk: PdfChunk):
-                out, usage = await gemini.extract_pdf_chunk(
-                    chunk_index=chunk.chunk_index,
-                    page_pngs=chunk.page_pngs,
-                    model_id=vision_model,
-                    source_role=state["source_role"],
-                )
-                token_ledger.record(vision_model, usage)
-                return chunk.chunk_index, out
+                async with sem:
+                    last_exc: Exception | None = None
+                    for attempt in range(3):
+                        try:
+                            out, usage = await gemini.extract_pdf_chunk(
+                                chunk_index=chunk.chunk_index,
+                                page_pngs=chunk.page_pngs,
+                                model_id=vision_model,
+                                source_role=state["source_role"],
+                            )
+                            token_ledger.record(vision_model, usage)
+                            return chunk.chunk_index, out
+                        except Exception as exc:
+                            last_exc = exc
+                            msg = str(exc).lower()
+                            retryable = any(
+                                tok in msg
+                                for tok in ("429", "503", "resource_exhausted", "unavailable", "timeout")
+                            )
+                            if not retryable or attempt == 2:
+                                raise
+                            await asyncio.sleep(1.5 * (2**attempt))
+                    assert last_exc is not None
+                    raise last_exc
 
             results = await asyncio.gather(*[_run_chunk(c) for c in chunks])
             for c_idx, out in results:
                 chunk_outputs[c_idx] = out
         elif fmt in {"csv", "xlsx", "xls"}:
-            headers, rows = load_tabular_rows(state["file_bytes"], file_format=fmt)
+            headers, rows = load_tabular_rows(
+                state["file_bytes"],
+                file_format=fmt,
+                max_rows=deps.settings.max_tabular_rows,
+            )
             col_map = _heuristic_map_columns(headers)
             extracted_rows: list[ExtractedTransactionItem] = []
 
@@ -609,10 +631,13 @@ async def run_statement_ingestion(
     pdf_password: str | None = None,
     existing_import_id: int | None = None,
 ) -> int:
-    file_format = detect_file_format(file_name)
+    from app.core.security import sanitize_upload_filename
+
+    safe_file_name = sanitize_upload_filename(file_name)
+    file_format = detect_file_format(safe_file_name)
     file_hash = hashlib.sha256(file_bytes).hexdigest()
     storage = build_storage(deps.settings)
-    storage_uri = storage.save(key=f"user_{user_id}/{file_hash[:16]}_{file_name}", data=file_bytes)
+    storage_uri = storage.save(key=f"user_{user_id}/{file_hash[:16]}_{safe_file_name}", data=file_bytes)
 
     with deps.session_factory() as db:
         user = db.get(User, user_id)

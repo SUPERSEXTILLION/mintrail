@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.security import DEFAULT_INSECURE_SESSION_SECRET
+
 # backend/app/core/config.py -> parents[3] is the repository root
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -25,7 +27,7 @@ class Settings(BaseSettings):
 
     auth_mode: Literal["google_oauth", "local"] = "local"
     allowed_emails: str = ""
-    session_secret: str = "dev-insecure-session-secret-change-in-production"
+    session_secret: str = DEFAULT_INSECURE_SESSION_SECRET
     session_cookie_name: str = "kosh_session"
     session_cookie_secure: bool = False
     session_max_age_seconds: int = 60 * 60 * 24 * 14
@@ -49,7 +51,20 @@ class Settings(BaseSettings):
     gcs_bucket: str = ""
     auto_purge_files: bool = False
 
+    max_upload_bytes: int = 25 * 1024 * 1024
+    max_pdf_pages: int = 200
+    max_tabular_rows: int = 50_000
+    rate_limit_enabled: bool = True
+
     web_dist_dir: str = ""
+
+    def validate_production_security(self) -> None:
+        if self.app_env.strip().lower() == "production":
+            secret = (self.session_secret or "").strip()
+            if not secret or secret == DEFAULT_INSECURE_SESSION_SECRET or len(secret) < 32:
+                raise RuntimeError(
+                    "SESSION_SECRET must be set to a strong secret (>= 32 chars) when APP_ENV=production"
+                )
 
     @cached_property
     def allowed_email_set(self) -> set[str]:

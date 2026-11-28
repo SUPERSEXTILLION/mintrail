@@ -1,7 +1,7 @@
 import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -54,16 +54,25 @@ def overview_endpoint(
         end_date=end_d,
         account_id=account_id,
         label=label,
+        cash_withdrawal_as_expense=user.cash_withdrawal_as_expense,
     )
 
 
 @router.post("/advisor/ask")
 async def advisor_ask(
     body: AdvisorQuestion,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict:
+    if settings.rate_limit_enabled and hasattr(request.app.state, "rate_limiter"):
+        request.app.state.rate_limiter.check(
+            bucket="advisor",
+            identifier=f"user:{user.id}",
+            limit=30,
+            window_seconds=60.0,
+        )
     start_d, end_d, _label = resolve_date_range(
         preset=body.range,
         date_from=body.date_from,
@@ -90,10 +99,18 @@ async def advisor_ask(
 @router.post("/advisor/stream")
 async def advisor_stream_agui(
     body: AdvisorQuestion,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> StreamingResponse:
+    if settings.rate_limit_enabled and hasattr(request.app.state, "rate_limiter"):
+        request.app.state.rate_limiter.check(
+            bucket="advisor",
+            identifier=f"user:{user.id}",
+            limit=30,
+            window_seconds=60.0,
+        )
     start_d, end_d, _label = resolve_date_range(
         preset=body.range,
         date_from=body.date_from,

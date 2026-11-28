@@ -14,17 +14,28 @@ from sqlalchemy.orm import Session
 from app.agents.ingestion_graph import IngestionDependencies, run_statement_ingestion
 from app.auth.deps import get_current_user, get_db, get_settings
 from app.core.config import Settings
-from app.core.documents import detect_file_format
+from app.core.documents import detect_file_format, validate_file_signature
+from app.core.security import sanitize_upload_filename
 from app.models.tables import Account, Category, MerchantRule, StatementImport, Transaction, User
 from app.services.audit import record_audit
 from app.services.rules import apply_single_rule_retroactively
 
-logger = logging.getLogger("kosh.imports")
+logger = logging.getLogger("mintline.imports")
 
 router = APIRouter(prefix="/api/v1", tags=["imports"])
 
 # In-memory SSE pubsub queues per import_id (single-container Cloud Run max-instances=1)
 _IMPORT_QUEUES: dict[int, list[asyncio.Queue]] = defaultdict(list)
+
+
+def _detach_queue(import_id: int, q: asyncio.Queue) -> None:
+    queues = _IMPORT_QUEUES.get(import_id)
+    if not queues:
+        return
+    with contextlib.suppress(ValueError):
+        queues.remove(q)
+    if not queues:
+        _IMPORT_QUEUES.pop(import_id, None)
 
 
 def _broadcast_event(event: dict) -> None:
@@ -92,6 +103,14 @@ async def upload_statement(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict:
+    if settings.rate_limit_enabled and hasattr(request.app.state, "rate_limiter"):
+        request.app.state.rate_limiter.check(
+            bucket="imports_upload",
+            identifier=f"user:{user.id}",
+            limit=15,
+            window_seconds=60.0,
+        )
+
     if source_role not in {"canonical_ledger", "enrichment"}:
         raise HTTPException(status_code=400, detail="Invalid source_role")
     if source_role == "canonical_ledger":
@@ -101,15 +120,34 @@ async def upload_statement(
         if acct is None:
             raise HTTPException(status_code=404, detail="Account not found")
 
-    file_name = file.filename or "statement.pdf"
+    file_name = sanitize_upload_filename(file.filename)
     try:
         file_format = detect_file_format(file_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    file_bytes = await file.read()
+    # Bounded chunked read to prevent memory DoS from oversized uploads
+    max_bytes = max(1024, settings.max_upload_bytes)
+    chunks: list[bytes] = []
+    total_read = 0
+    while True:
+        chunk = await file.read(1024 * 256)
+        if not chunk:
+            break
+        total_read += len(chunk)
+        if total_read > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB",
+            )
+        chunks.append(chunk)
+    file_bytes = b"".join(chunks)
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    try:
+        validate_file_signature(file_bytes, file_format=file_format)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     imp = StatementImport(
         user_id=user.id,
@@ -165,12 +203,17 @@ async def stream_import_events(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Attach queue BEFORE querying initial DB snapshot so no in-flight transition is missed
+    q: asyncio.Queue = asyncio.Queue(maxsize=32)
+    _IMPORT_QUEUES[import_id].append(q)
+
     imp = (
         db.query(StatementImport)
         .filter(StatementImport.id == import_id, StatementImport.user_id == user.id)
         .one_or_none()
     )
     if imp is None:
+        _detach_queue(import_id, q)
         raise HTTPException(status_code=404, detail="Import not found")
 
     initial = {
@@ -179,14 +222,13 @@ async def stream_import_events(
         "progress_pct": imp.progress_pct,
         "status": imp.status,
     }
+    already_terminal = imp.status in {"completed", "completed_with_warnings", "failed"}
 
     async def _event_gen():
-        yield f"data: {json.dumps(initial)}\n\n"
-        if imp.status in {"completed", "completed_with_warnings", "failed"}:
-            return
-        q: asyncio.Queue = asyncio.Queue(maxsize=32)
-        _IMPORT_QUEUES[import_id].append(q)
         try:
+            yield f"data: {json.dumps(initial)}\n\n"
+            if already_terminal:
+                return
             while True:
                 try:
                     ev = await asyncio.wait_for(q.get(), timeout=20.0)
@@ -197,8 +239,7 @@ async def stream_import_events(
                 if ev.get("stage") in {"completed", "failed"}:
                     break
         finally:
-            if q in _IMPORT_QUEUES[import_id]:
-                _IMPORT_QUEUES[import_id].remove(q)
+            _detach_queue(import_id, q)
 
     return StreamingResponse(_event_gen(), media_type="text/event-stream")
 
@@ -295,6 +336,8 @@ def resolve_review_group(
         .filter(Category.id == body.category_id, Category.user_id == user.id)
         .one_or_none()
     )
+    if cat_obj is None:
+        raise HTTPException(status_code=404, detail="Category not found")
 
     def _sync_type(t: Transaction) -> None:
         if body.txn_type_override:

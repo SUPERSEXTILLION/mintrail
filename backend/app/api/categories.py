@@ -6,7 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, get_db
-from app.models.tables import Category, MerchantRule, User
+from app.core.security import validate_regex_pattern
+from app.models.tables import Account, Category, MerchantRule, User
 from app.services.audit import record_audit
 from app.services.categories import ensure_default_categories, serialize_category
 from app.services.rules import apply_single_rule_retroactively, serialize_rule
@@ -50,6 +51,15 @@ def create_category(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    if body.parent_id is not None:
+        parent = (
+            db.query(Category)
+            .filter(Category.id == body.parent_id, Category.user_id == user.id)
+            .one_or_none()
+        )
+        if parent is None:
+            raise HTTPException(status_code=404, detail="Parent category not found")
+
     cat = Category(
         user_id=user.id,
         parent_id=body.parent_id,
@@ -98,11 +108,36 @@ def create_rule(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    pattern = body.pattern.strip()
+    if body.match_type == "regex":
+        try:
+            validate_regex_pattern(pattern)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if body.category_id is not None:
+        cat = (
+            db.query(Category)
+            .filter(Category.id == body.category_id, Category.user_id == user.id)
+            .one_or_none()
+        )
+        if cat is None:
+            raise HTTPException(status_code=404, detail="Category not found")
+
+    if body.linked_asset_account_id is not None:
+        acct = (
+            db.query(Account)
+            .filter(Account.id == body.linked_asset_account_id, Account.user_id == user.id)
+            .one_or_none()
+        )
+        if acct is None:
+            raise HTTPException(status_code=404, detail="Linked asset account not found")
+
     rule = MerchantRule(
         user_id=user.id,
         match_field=body.match_field,
         match_type=body.match_type,
-        pattern=body.pattern.strip(),
+        pattern=pattern,
         category_id=body.category_id,
         txn_type_override=body.txn_type_override,
         linked_asset_account_id=body.linked_asset_account_id,

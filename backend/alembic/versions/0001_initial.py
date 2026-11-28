@@ -6,7 +6,6 @@ Create Date: 2026-11-28
 """
 
 from alembic import op
-
 from app.models.tables import Base
 
 revision = "0001_initial"

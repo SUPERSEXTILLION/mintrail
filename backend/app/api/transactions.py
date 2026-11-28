@@ -3,13 +3,14 @@ import io
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, get_db
 from app.core.money import format_minor
+from app.core.security import neutralize_csv_cell
 from app.models.tables import Account, Category, RecurringSeries, Transaction, User
 from app.services.audit import record_audit
 
@@ -186,25 +187,26 @@ def update_transaction(
     if txn is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     if body.category_id is not None:
-        txn.category_id = body.category_id
+        cat_obj = (
+            db.query(Category)
+            .filter(Category.id == body.category_id, Category.user_id == user.id)
+            .one_or_none()
+        )
+        if cat_obj is None:
+            raise HTTPException(status_code=404, detail="Category not found")
+        txn.category_id = cat_obj.id
         txn.categorized_by = "user"
         txn.confidence = 1.0
         txn.needs_review = False
         if body.txn_type is None:
-            cat_obj = (
-                db.query(Category)
-                .filter(Category.id == body.category_id, Category.user_id == user.id)
-                .one_or_none()
-            )
-            if cat_obj is not None:
-                if cat_obj.kind == "income" and txn.direction == "credit":
-                    txn.txn_type = "income"
-                elif cat_obj.kind == "expense" and txn.direction == "debit":
-                    txn.txn_type = "expense"
-                elif cat_obj.kind == "investment":
-                    txn.txn_type = "investment_flow"
-                elif cat_obj.kind == "transfer":
-                    txn.txn_type = "transfer"
+            if cat_obj.kind == "income" and txn.direction == "credit":
+                txn.txn_type = "income"
+            elif cat_obj.kind == "expense" and txn.direction == "debit":
+                txn.txn_type = "expense"
+            elif cat_obj.kind == "investment":
+                txn.txn_type = "investment_flow"
+            elif cat_obj.kind == "transfer":
+                txn.txn_type = "transfer"
     if body.txn_type is not None:
         txn.txn_type = body.txn_type
     if body.merchant_clean is not None:
@@ -236,51 +238,60 @@ def update_transaction(
 def export_transactions_csv(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> Response:
-    rows = (
-        db.query(Transaction)
-        .filter(Transaction.user_id == user.id)
-        .order_by(Transaction.txn_date.desc(), Transaction.txn_time.desc(), Transaction.id.desc())
-        .all()
-    )
+) -> StreamingResponse:
     acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
     cat_map = {c.id: c.name for c in db.query(Category).filter(Category.user_id == user.id).all()}
 
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(
-        [
-            "date",
-            "account",
-            "direction",
-            "amount",
-            "txn_type",
-            "merchant",
-            "enrichment_title",
-            "category",
-            "upi_remark",
-            "utr_ref",
-            "notes",
-        ]
+    query = (
+        db.query(Transaction)
+        .filter(Transaction.user_id == user.id)
+        .order_by(Transaction.txn_date.desc(), Transaction.txn_time.desc(), Transaction.id.desc())
     )
-    for t in rows:
+
+    def _csv_stream():
+        buf = io.StringIO()
+        writer = csv.writer(buf)
         writer.writerow(
             [
-                t.txn_date.isoformat(),
-                acct_map.get(t.account_id, ""),
-                t.direction,
-                format_minor(t.amount_minor),
-                t.txn_type,
-                t.merchant_clean,
-                t.enrichment_title or "",
-                cat_map.get(t.category_id or -1, "Uncategorized"),
-                t.upi_remark,
-                t.utr_ref or "",
-                t.notes,
+                "date",
+                "account",
+                "direction",
+                "amount",
+                "txn_type",
+                "merchant",
+                "enrichment_title",
+                "category",
+                "upi_remark",
+                "utr_ref",
+                "notes",
             ]
         )
-    return Response(
-        content=buf.getvalue(),
+        yield buf.getvalue()
+        buf.seek(0)
+        buf.truncate(0)
+
+        for t in query.yield_per(500):
+            writer.writerow(
+                [
+                    t.txn_date.isoformat(),
+                    neutralize_csv_cell(acct_map.get(t.account_id, "")),
+                    t.direction,
+                    format_minor(t.amount_minor),
+                    t.txn_type,
+                    neutralize_csv_cell(t.merchant_clean),
+                    neutralize_csv_cell(t.enrichment_title or ""),
+                    neutralize_csv_cell(cat_map.get(t.category_id or -1, "Uncategorized")),
+                    neutralize_csv_cell(t.upi_remark),
+                    neutralize_csv_cell(t.utr_ref or ""),
+                    neutralize_csv_cell(t.notes),
+                ]
+            )
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+
+    return StreamingResponse(
+        _csv_stream(),
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="mintline-transactions.csv"'},
     )

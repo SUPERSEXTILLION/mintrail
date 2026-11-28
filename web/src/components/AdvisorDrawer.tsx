@@ -52,10 +52,24 @@ export default function AdvisorDrawer({
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    if (!open && abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    return () => {
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+    };
+  }, [open]);
 
   const updateAssistantMsg = (msgId: string, updater: (m: Message) => Message) => {
     setMessages((prev) => prev.map((m) => (m.id === msgId ? updater(m) : m)));
@@ -97,11 +111,16 @@ export default function AdvisorDrawer({
         return;
       }
 
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       const resp = await fetch("/api/v1/advisor/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         credentials: "include",
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (!resp.ok || !resp.body) {
@@ -184,12 +203,17 @@ export default function AdvisorDrawer({
 
       updateAssistantMsg(asstMsgId, (m) => ({ ...m, streaming: false }));
     } catch (err) {
-      updateAssistantMsg(asstMsgId, (m) => ({
-        ...m,
-        text: err instanceof Error ? err.message : "Failed to query assistant",
-        streaming: false,
-      }));
+      if (err instanceof DOMException && err.name === "AbortError") {
+        updateAssistantMsg(asstMsgId, (m) => ({ ...m, streaming: false }));
+      } else {
+        updateAssistantMsg(asstMsgId, (m) => ({
+          ...m,
+          text: err instanceof Error ? err.message : "Failed to query assistant",
+          streaming: false,
+        }));
+      }
     } finally {
+      abortRef.current = null;
       setLoading(false);
     }
   };

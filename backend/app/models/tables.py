@@ -125,6 +125,8 @@ class Transaction(Base):
         UniqueConstraint("account_id", "dedup_key", name="uq_txn_account_dedup"),
         Index("ix_txn_user_date", "user_id", "txn_date"),
         Index("ix_txn_user_utr", "user_id", "utr_ref"),
+        Index("ix_txn_user_review", "user_id", "needs_review"),
+        Index("ix_txn_user_type_date", "user_id", "txn_type", "txn_date"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

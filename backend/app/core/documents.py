@@ -24,12 +24,26 @@ def detect_file_format(file_name: str) -> str:
     raise ValueError(f"Unsupported statement format for file: {file_name}")
 
 
+def validate_file_signature(file_bytes: bytes, *, file_format: str) -> None:
+    """Verify basic file magic bytes match the declared extension."""
+    head = file_bytes[:16]
+    if file_format == "pdf" and b"%PDF-" not in file_bytes[:1024]:
+        raise ValueError("Uploaded file does not appear to be a valid PDF")
+    if file_format == "xlsx" and not head.startswith(b"PK\x03\x04"):
+        raise ValueError("Uploaded file does not appear to be a valid XLSX workbook")
+    if file_format == "xls" and not (
+        head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1") or head.startswith(b"<")
+    ):
+        raise ValueError("Uploaded file does not appear to be a valid XLS workbook")
+
+
 def chunk_pdf_pages(
     pdf_bytes: bytes,
     *,
     password: str | None = None,
     pages_per_chunk: int = 4,
     dpi: int = 150,
+    max_pages: int = 200,
 ) -> list[PdfChunk]:
     """Decrypt PDF in RAM, mask page-1 PII, and render into page chunks for parallel Gemini Vision."""
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
@@ -39,6 +53,8 @@ def chunk_pdf_pages(
 
         chunks: list[PdfChunk] = []
         total_pages = len(doc)
+        if total_pages > max_pages:
+            raise ValueError(f"PDF has {total_pages} pages, exceeding the limit of {max_pages} pages")
         scale = dpi / 72.0
         matrix = pymupdf.Matrix(scale, scale)
 
@@ -69,26 +85,43 @@ def chunk_pdf_pages(
         doc.close()
 
 
-def load_tabular_rows(file_bytes: bytes, *, file_format: str) -> tuple[list[str], list[list[str]]]:
+def load_tabular_rows(
+    file_bytes: bytes,
+    *,
+    file_format: str,
+    max_rows: int = 50_000,
+) -> tuple[list[str], list[list[str]]]:
     """Load CSV, XLSX, or XLS into normalized (headers, rows) strings."""
     if file_format == "csv":
         text = file_bytes.decode("utf-8-sig", errors="replace")
         reader = csv.reader(io.StringIO(text))
-        all_rows = [[cell.strip() for cell in row] for row in reader if any(c.strip() for c in row)]
+        all_rows = []
+        for row in reader:
+            cleaned = [cell.strip() for cell in row]
+            if any(cleaned):
+                all_rows.append(cleaned)
+                if len(all_rows) > max_rows:
+                    raise ValueError(f"Spreadsheet exceeds maximum limit of {max_rows} rows")
     elif file_format == "xlsx":
         wb = openpyxl.load_workbook(io.BytesIO(file_bytes), read_only=True, data_only=True)
-        ws = wb.active
-        all_rows = []
-        for row in ws.iter_rows(values_only=True):
-            vals = ["" if v is None else str(v).strip() for v in row]
-            if any(vals):
-                all_rows.append(vals)
-        wb.close()
+        try:
+            ws = wb.active
+            all_rows = []
+            for row in ws.iter_rows(values_only=True):
+                vals = ["" if v is None else str(v).strip() for v in row]
+                if any(vals):
+                    all_rows.append(vals)
+                    if len(all_rows) > max_rows:
+                        raise ValueError(f"Spreadsheet exceeds maximum limit of {max_rows} rows")
+        finally:
+            wb.close()
     elif file_format == "xls":
         import xlrd
 
         wb = xlrd.open_workbook(file_contents=file_bytes)
         sheet = wb.sheet_by_index(0)
+        if sheet.nrows > max_rows:
+            raise ValueError(f"Spreadsheet exceeds maximum limit of {max_rows} rows")
         all_rows = []
         for r_idx in range(sheet.nrows):
             vals = [str(sheet.cell_value(r_idx, c)).strip() for c in range(sheet.ncols)]

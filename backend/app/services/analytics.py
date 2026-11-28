@@ -72,7 +72,11 @@ def _counts_as_inflow(t: Transaction) -> bool:
     return t.direction == "credit" and t.txn_type not in {"refund", "investment_flow"}
 
 
-def _compute_period_kpis(txns: list[Transaction]) -> dict:
+def _compute_period_kpis(
+    txns: list[Transaction],
+    *,
+    cash_withdrawal_as_expense: bool = False,
+) -> dict:
     inflow = 0
     gross_expense = 0
     refunds = 0
@@ -95,6 +99,8 @@ def _compute_period_kpis(txns: list[Transaction]) -> dict:
             transfers += t.amount_minor
         elif t.txn_type == "cash_withdrawal":
             cash_withdrawals += t.amount_minor
+            if cash_withdrawal_as_expense:
+                gross_expense += t.amount_minor
 
     true_spend = max(0, gross_expense - refunds)
     net_savings = inflow - true_spend
@@ -128,6 +134,7 @@ def get_overview_analytics(
     end_date: date,
     account_id: int | None = None,
     label: str = "custom",
+    cash_withdrawal_as_expense: bool = False,
 ) -> dict:
     span_days = max(1, (end_date - start_date).days + 1)
     prev_end = start_date - timedelta(days=1)
@@ -148,8 +155,8 @@ def get_overview_analytics(
     curr_txns = _query(start_date, end_date)
     prev_txns = _query(prev_start, prev_end)
 
-    curr_kpis = _compute_period_kpis(curr_txns)
-    prev_kpis = _compute_period_kpis(prev_txns)
+    curr_kpis = _compute_period_kpis(curr_txns, cash_withdrawal_as_expense=cash_withdrawal_as_expense)
+    prev_kpis = _compute_period_kpis(prev_txns, cash_withdrawal_as_expense=cash_withdrawal_as_expense)
 
     acct_summary = list_accounts_with_summary(db, user_id=user_id)["summary"]
     curr_kpis["net_worth_minor"] = acct_summary["net_worth_minor"]
@@ -173,7 +180,7 @@ def get_overview_analytics(
             continue
         if _counts_as_inflow(t):
             trend_map[b]["inflow_minor"] += t.amount_minor
-        elif t.txn_type == "expense":
+        elif t.txn_type == "expense" or (cash_withdrawal_as_expense and t.txn_type == "cash_withdrawal"):
             trend_map[b]["outflow_minor"] += t.amount_minor
             heatmap_map[t.txn_date.isoformat()] += t.amount_minor
 

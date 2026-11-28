@@ -71,15 +71,21 @@ def _pair_cross_account_transfers(db: Session, *, user: User, txns: list[Transac
             break
 
     # Pass 2: Fuzzy same-amount, opposite direction, different account within +/- 1 day + self cue
+    # Index credits by exact amount so lookup is O(N) instead of O(N^2)
+    credits_by_amount: dict[int, list[Transaction]] = {}
+    for cr in credits:
+        if cr.id not in used_credit_ids and cr.transfer_group_id is None:
+            credits_by_amount.setdefault(cr.amount_minor, []).append(cr)
+
     for dr in debits:
         if dr.transfer_group_id is not None:
             continue
         if not _looks_like_self_transfer(dr, owner_tokens):
             continue
-        for cr in credits:
+        for cr in credits_by_amount.get(dr.amount_minor, ()):
             if cr.id in used_credit_ids or cr.transfer_group_id is not None:
                 continue
-            if cr.account_id == dr.account_id or cr.amount_minor != dr.amount_minor:
+            if cr.account_id == dr.account_id:
                 continue
             if abs((cr.txn_date - dr.txn_date).days) > 1:
                 continue
@@ -137,10 +143,12 @@ def _match_enrichments(db: Session, *, user_id: int, txns: list[Transaction]) ->
 
     matched = 0
     txns_by_utr: dict[str, list[Transaction]] = {}
+    txns_by_date_dir: dict[tuple[object, str], list[Transaction]] = {}
     for t in txns:
         utr = normalize_utr(t.utr_ref)
         if utr:
             txns_by_utr.setdefault(utr, []).append(t)
+        txns_by_date_dir.setdefault((t.txn_date, t.direction), []).append(t)
 
     used_txn_ids: set[int] = set()
     for rec in records:
@@ -153,25 +161,31 @@ def _match_enrichments(db: Session, *, user_id: int, txns: list[Transaction]) ->
                     break
 
         if target is None:
-            # Match by date (+/-1 day) and exact or CRED coin-discount tolerance (<= INR 50)
+            # Match by date (+/-1 day) indexed bucket and exact or CRED coin-discount tolerance (<= INR 50)
             best_diff = _CRED_COIN_TOLERANCE_MINOR + 1
-            for cand in txns:
-                if cand.id in used_txn_ids or cand.direction != rec.direction:
-                    continue
-                if abs((cand.txn_date - rec.txn_date).days) > 1:
-                    continue
-                diff = abs(rec.amount_minor - cand.amount_minor)
-                if diff == 0:
-                    target = cand
+            candidate_dates = (
+                rec.txn_date,
+                rec.txn_date - timedelta(days=1),
+                rec.txn_date + timedelta(days=1),
+            )
+            for d_key in candidate_dates:
+                for cand in txns_by_date_dir.get((d_key, rec.direction), ()):
+                    if cand.id in used_txn_ids:
+                        continue
+                    diff = abs(rec.amount_minor - cand.amount_minor)
+                    if diff == 0:
+                        target = cand
+                        break
+                    if (
+                        rec.provider.lower() == "cred"
+                        and diff <= _CRED_COIN_TOLERANCE_MINOR
+                        and "cred" in f"{cand.merchant_clean} {cand.raw_narration}".lower()
+                        and diff < best_diff
+                    ):
+                        best_diff = diff
+                        target = cand
+                if target is not None and abs(rec.amount_minor - target.amount_minor) == 0:
                     break
-                if (
-                    rec.provider.lower() == "cred"
-                    and diff <= _CRED_COIN_TOLERANCE_MINOR
-                    and "cred" in f"{cand.merchant_clean} {cand.raw_narration}".lower()
-                    and diff < best_diff
-                ):
-                    best_diff = diff
-                    target = cand
 
         if target is not None:
             rec.matched_transaction_id = target.id

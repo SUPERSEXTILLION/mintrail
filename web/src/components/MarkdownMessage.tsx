@@ -65,7 +65,7 @@ export default function MarkdownMessage({ content }: { content: string }) {
             <a
               href={href}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="text-signal underline underline-offset-2 hover:text-lime"
             >
               {children}

@@ -1,5 +1,7 @@
+import hmac
 import secrets
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
@@ -12,9 +14,10 @@ from app.auth.google_oidc import (
     exchange_google_code,
     generate_pkce_pair,
 )
-from app.auth.local_auth import hash_password, verify_password
+from app.auth.local_auth import DUMMY_PASSWORD_HASH, hash_password, verify_password
 from app.auth.session import sign_session_token
 from app.core.config import Settings
+from app.core.security import client_ip_from_request
 from app.models.tables import User
 from app.services.audit import record_audit, try_record_denial
 
@@ -144,9 +147,24 @@ def local_login(
     if settings.auth_mode != "local":
         raise HTTPException(status_code=403, detail="Local auth is disabled")
 
+    if settings.rate_limit_enabled and hasattr(request.app.state, "rate_limiter"):
+        request.app.state.rate_limiter.check(
+            bucket="local_login",
+            identifier=client_ip_from_request(request),
+            limit=20,
+            window_seconds=60.0,
+        )
+
     email = body.email.strip().lower()
     user = db.query(User).filter(User.email == email).one_or_none()
-    if user is None or not user.password_hash or not verify_password(user.password_hash, body.password):
+    if user is None or not user.password_hash:
+        # Equalize response timing to mitigate email-enumeration oracle
+        verify_password(DUMMY_PASSWORD_HASH, body.password)
+        valid = False
+    else:
+        valid = verify_password(user.password_hash, body.password)
+
+    if not valid or user is None:
         try_record_denial(
             request.app.state.session_factory,
             action="auth.local_login",
@@ -222,7 +240,13 @@ async def google_callback(
 
     cookie_state = request.cookies.get(_OAUTH_STATE_COOKIE)
     cookie_verifier = request.cookies.get(_OAUTH_VERIFIER_COOKIE)
-    if not code or not state or not cookie_state or not cookie_verifier or state != cookie_state:
+    if (
+        not code
+        or not state
+        or not cookie_state
+        or not cookie_verifier
+        or not hmac.compare_digest(state, cookie_state)
+    ):
         try_record_denial(
             request.app.state.session_factory,
             action="auth.google_callback",
@@ -232,7 +256,16 @@ async def google_callback(
         raise HTTPException(status_code=400, detail="Invalid OAuth state")
 
     redirect_uri = f"{settings.public_base_url.rstrip('/')}/api/v1/auth/google/callback"
-    profile = await exchange_google_code(settings, code, cookie_verifier, redirect_uri)
+    try:
+        profile = await exchange_google_code(settings, code, cookie_verifier, redirect_uri)
+    except httpx.HTTPError as exc:
+        try_record_denial(
+            request.app.state.session_factory,
+            action="auth.google_callback",
+            resource_type="session",
+            meta={"reason": "token_exchange_failed"},
+        )
+        raise HTTPException(status_code=502, detail="Google OAuth token exchange failed") from exc
     email = str(profile.get("email", "")).strip().lower()
     email_verified = bool(profile.get("email_verified", False))
 

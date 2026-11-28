@@ -6,6 +6,7 @@ type SessionState = {
   authConfig: AuthConfig | null;
   me: UserProfile | null;
   loading: boolean;
+  error: string | null;
   reload: () => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -14,6 +15,7 @@ const SessionContext = createContext<SessionState>({
   authConfig: null,
   me: null,
   loading: true,
+  error: null,
   reload: async () => {},
   logout: async () => {},
 });
@@ -22,9 +24,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
   const [me, setMe] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const cfg = await api<AuthConfig>("/api/v1/auth/config");
       setAuthConfig(cfg);
@@ -35,9 +39,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (err instanceof ApiError && err.status === 401) {
           setMe(null);
         } else {
+          setError(err instanceof Error ? err.message : "Failed to verify session");
           setMe(null);
         }
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to reach Mintline backend");
+      setMe(null);
     } finally {
       setLoading(false);
     }
@@ -53,7 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SessionContext.Provider value={{ authConfig, me, loading, reload, logout }}>
+    <SessionContext.Provider value={{ authConfig, me, loading, error, reload, logout }}>
       {children}
     </SessionContext.Provider>
   );

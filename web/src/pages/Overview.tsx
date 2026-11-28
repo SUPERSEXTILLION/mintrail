@@ -2,7 +2,6 @@ import { Sparkles } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useSession } from "../app/session";
-import AdvisorDrawer from "../components/AdvisorDrawer";
 import KpiCard from "../components/KpiCard";
 import RangePicker, { useUrlRange } from "../components/RangePicker";
 import SpendHeatmap from "../components/SpendHeatmap";
@@ -14,6 +13,7 @@ import type { OverviewData } from "../lib/types";
 
 const CashFlowChart = lazy(() => import("../components/CashFlowChart"));
 const CategoryDonut = lazy(() => import("../components/CategoryDonut"));
+const AdvisorDrawer = lazy(() => import("../components/AdvisorDrawer"));
 
 export default function OverviewPage() {
   const { me } = useSession();
@@ -22,6 +22,12 @@ export default function OverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [advisorMounted, setAdvisorMounted] = useState(false);
+
+  const handleAdvisorOpen = (open: boolean) => {
+    if (open) setAdvisorMounted(true);
+    setAdvisorOpen(open);
+  };
   const lastRef = useRef<{ range: Range; data: OverviewData } | null>(null);
   const location = useLocation();
   const suffix = location.search.includes("fixtures=1") ? "?fixtures=1" : "";
@@ -70,7 +76,7 @@ export default function OverviewPage() {
         actions={
           <>
             <RangePicker range={range} onChange={setRange} />
-            <Button variant="accent" size="sm" onClick={() => setAdvisorOpen(true)}>
+            <Button variant="accent" size="sm" onClick={() => handleAdvisorOpen(true)}>
               <Sparkles className="size-3.5" />
               <span>Ask AI</span>
             </Button>
@@ -267,7 +273,11 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <AdvisorDrawer open={advisorOpen} onOpenChange={setAdvisorOpen} range={range} />
+      {advisorMounted && (
+        <Suspense fallback={null}>
+          <AdvisorDrawer open={advisorOpen} onOpenChange={handleAdvisorOpen} range={range} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import re
 
 from sqlalchemy.orm import Session
 
+from app.core.security import validate_regex_pattern
 from app.models.tables import MerchantRule, Transaction
 
 
@@ -22,8 +23,9 @@ def rule_matches_transaction(rule: MerchantRule, txn: Transaction) -> bool:
         return field_val.strip().lower() == needle.lower()
     if rule.match_type == "regex":
         try:
+            validate_regex_pattern(needle)
             return re.search(needle, field_val, flags=re.IGNORECASE) is not None
-        except re.error:
+        except (re.error, ValueError):
             return False
     return needle.lower() in field_val.lower()
 
