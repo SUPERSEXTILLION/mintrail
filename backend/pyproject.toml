@@ -1,5 +1,5 @@
 [project]
-name = "kosh-backend"
+name = "mintline-backend"
 version = "0.1.0"
 description = "Open-source multi-agent personal finance and net-worth engine"
 requires-python = ">=3.12"

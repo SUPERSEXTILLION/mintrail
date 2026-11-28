@@ -1,5 +1,5 @@
 output "service_url" {
-  description = "Cloud Run HTTPS URL for the Kosh landing page and console"
+  description = "Cloud Run HTTPS URL for the Mintline landing page and console"
   value       = google_cloud_run_v2_service.kosh.uri
 }
 

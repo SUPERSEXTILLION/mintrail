@@ -1,87 +1,148 @@
 <div align="center">
-  <img src="web/public/logo-wordmark.svg" alt="Mintline" width="240" />
+  <br />
+  <a href="#mintline">
+    <img src="web/public/logo-wordmark.svg" alt="Mintline" width="260" />
+  </a>
 
   <h3>Self-Hosted Multi-Agent Personal Finance &amp; Wealth Terminal</h3>
 
   <p>
-    Drop bank, credit card, and payment-app statements (PDF, Excel, CSV) to get balance-verified extraction,
-    zero double-counting reconciliation, unified net-worth tracking (banks, FDs, RDs, Gold, Chits, EPF, SIPs, Loans),
-    and an interactive financial assistant on a single private container.
+    <strong>Every rupee, bank, card, FD, RD, SIP, EPF, Gold gram, and Chit in one private terminal.</strong><br />
+    Drop raw PDF, Excel, or CSV bank statements for balance-verified AI extraction, zero double-counting reconciliation,
+    full-year spend analytics, and local-first wealth tracking on a single container.
   </p>
 
   <p>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fe280?style=flat-square" alt="License: MIT" /></a>
-    <img src="https://img.shields.io/badge/python-3.12+-3fe280?style=flat-square&logo=python&logoColor=white" alt="Python 3.12+" />
-    <img src="https://img.shields.io/badge/react-19-3fe280?style=flat-square&logo=react&logoColor=white" alt="React 19" />
-    <img src="https://img.shields.io/badge/fastapi-0.115+-3fe280?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
-    <img src="https://img.shields.io/badge/terraform-GCP%20Cloud%20Run-3fe280?style=flat-square&logo=terraform&logoColor=white" alt="Terraform GCP" />
-    <img src="https://img.shields.io/badge/PRs-welcome-7fee64?style=flat-square" alt="PRs Welcome" />
+    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/stargazers">
+      <img src="https://img.shields.io/github/stars/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=7fee64&labelColor=171717" alt="GitHub Stars" />
+    </a>
+    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/network/members">
+      <img src="https://img.shields.io/github/forks/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="GitHub Forks" />
+    </a>
+    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/issues">
+      <img src="https://img.shields.io/github/issues/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=9cbf93&labelColor=171717" alt="GitHub Issues" />
+    </a>
+    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/commits/main">
+      <img src="https://img.shields.io/github/last-commit/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="Last Commit" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/license-MIT-3fe280?style=flat-square&labelColor=171717" alt="License: MIT" />
+    </a>
   </p>
 
   <p>
-    <a href="#product-showcase">Screenshots</a> &middot;
-    <a href="#key-features">Features</a> &middot;
-    <a href="#architecture">Architecture</a> &middot;
-    <a href="#quickstart">Quickstart</a> &middot;
-    <a href="#cloud-deployment-terraform">Cloud Deploy</a> &middot;
-    <a href="#contributing">Contributing</a> &middot;
-    <a href="#security--privacy-policy">Security</a> &middot;
-    <a href="#license">License</a>
+    <img src="https://img.shields.io/badge/Python-3.12+-171717?style=flat-square&logo=python&logoColor=7fee64" alt="Python 3.12+" />
+    <img src="https://img.shields.io/badge/FastAPI-0.115+-171717?style=flat-square&logo=fastapi&logoColor=3fe280" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/LangGraph-Multi--Agent-171717?style=flat-square&logo=langchain&logoColor=7fee64" alt="LangGraph" />
+    <img src="https://img.shields.io/badge/React-19-171717?style=flat-square&logo=react&logoColor=3fe280" alt="React 19" />
+    <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-171717?style=flat-square&logo=tailwindcss&logoColor=7fee64" alt="Tailwind CSS v4" />
+    <img src="https://img.shields.io/badge/SQLite-WAL%20+%20Litestream-171717?style=flat-square&logo=sqlite&logoColor=3fe280" alt="SQLite" />
+    <img src="https://img.shields.io/badge/Terraform-GCP%20Cloud%20Run-171717?style=flat-square&logo=terraform&logoColor=7fee64" alt="Terraform" />
   </p>
+
+  <p>
+    <a href="#product-showcase"><strong>Screenshots</strong></a> &middot;
+    <a href="#why-mintline"><strong>Why Mintline</strong></a> &middot;
+    <a href="#architecture"><strong>Architecture</strong></a> &middot;
+    <a href="#quickstart"><strong>Quickstart</strong></a> &middot;
+    <a href="#cloud-deployment-terraform"><strong>Terraform Deploy</strong></a> &middot;
+    <a href="#api-reference"><strong>API</strong></a> &middot;
+    <a href="#security--privacy-policy"><strong>Security</strong></a> &middot;
+    <a href="#contributing"><strong>Contributing</strong></a> &middot;
+    <a href="#license"><strong>License</strong></a>
+  </p>
+
+  <br />
+
+  <img src="assets/overview-dashboard.png" alt="Mintline Overview Dashboard" width="100%" />
 </div>
+
+---
+
+## Why Mintline?
+
+Most personal finance tools either force you to hand over live banking credentials to third-party aggregators, choke on multi-page Indian/international bank PDFs, double-count self-transfers and credit card payments, or completely ignore offline wealth (Fixed Deposits, RDs, physical Gold, Chits, EPF).
+
+| Capability | Mintline (OSS) | Manual Spreadsheets | SaaS Trackers | Bank Aggregators |
+|---|:---:|:---:|:---:|:---:|
+| **Zero third-party bank credentials** | Yes | Yes | Partial | No |
+| **Balance-verified PDF / Excel / CSV OCR** | Yes (`0` paise delta) | Manual | Limited | N/A |
+| **Zero double-counting (UTR transfer &amp; CRED pairing)** | Yes | Manual | Rare | Partial |
+| **Offline wealth (FD, RD, Gold grams, Chits, EPF, Loans)** | Yes | Manual | Rare | No |
+| **Human-in-the-Loop rules (tag once -> 0 tokens forever)** | Yes | N/A | Partial | Partial |
+| **Interactive AI Financial Assistant** | Yes | No | Paid Add-on | No |
+| **Self-hostable on 1 container ($0/mo Cloud Run tier)** | Yes | N/A | No | No |
+| **Open Source (MIT License)** | Yes | N/A | No | No |
 
 ---
 
 ## Product Showcase
 
-### Overview &amp; Cash-Flow Telemetry
-Track net worth, total inflow, true spend (net of refunds and excluding paired self-transfers), net savings, investments added, cash-flow trends, and category breakdown across `7d`, `14d`, `1M`, `3M`, `6M`, `1Y`, `FY`, `All`, or custom date windows.
-
-![Mintline Overview Dashboard](assets/Overview%20Page%20View1.png)
-
-### Full-Range Calendar Spend Matrix, Top Merchants &amp; Recurring Commitments
-Every calendar day across your selected range (up to a full 365-day / 53-week matrix) rendered with live hover spend readouts, top counterparties, and auto-detected monthly fixed commitments.
-
-![Mintline Spend Matrix and Recurring Summary](assets/Overview%20Page%20View2.png)
-
-### Unified Accounts &amp; Offline Wealth Registry
-Manage liquid savings banks, credit cards, cash wallets, Fixed Deposits (rate and maturity), Recurring Deposits, Stocks, Mutual Funds, EPF, Physical/Scheme Gold (auto-calculated `grams x rate`), Chits, and Loans in one net-worth ledger.
-
-![Mintline Accounts and Wealth Hub](assets/Accounts%20Page%20View.png)
-
-### Canonical Transactions Ledger
-Search by merchant, UPI remark, raw narration, or UTR; filter by direction (Debit/Credit), account, category, transaction type, date range, or review status; sort by date, amount, or merchant; tag categories inline with instant filtered totals.
-
-![Mintline Transactions Ledger](assets/Transactions%20Page%20View.png)
-
-### Statement Ingestion &amp; Human-in-the-Loop Triage Inbox
-Upload password-protected or unprotected PDF, XLSX, XLS, CSV, or TXT statements with real-time SSE stage streaming, balance-checksum verification, and merchant-grouped one-click rule creation.
-
-![Mintline Imports and Review Queue](assets/Imports%20Page%20View.png)
-
-### Recurring &amp; Cash-Flow Commitments
-Automatically detects monthly, quarterly, and yearly subscriptions, EMIs, SIPs, utilities, and payroll streams, highlighting price changes.
-
-![Mintline Recurring Commitments](assets/Recurring%20Page%20View.png)
-
-### System Configuration, AI Cost Telemetry &amp; Local Rules
-Configure model routing, auto-purge retention, ATM cash accounting, inspect per-model token cost telemetry, manage zero-token deterministic merchant rules, and export full JSON backups.
-
-![Mintline Settings and Telemetry](assets/Settings%20Page%20View.png)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. Overview &amp; Cash-Flow Oscilloscope</strong><br />
+      <sub>Live Net Worth, Inflow, True Spend (net of refunds), Savings Rate, Investments Added, and Category Donut across <code>7d</code> to <code>All</code> or custom ranges.</sub>
+      <br /><br />
+      <img src="assets/overview-dashboard.png" alt="Mintline Overview Dashboard" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Full-Range Calendar Spend Matrix</strong><br />
+      <sub>365-day / 53-week GitHub-style daily spend matrix with hover spend readouts, Top Merchants, and Recurring Commitments.</sub>
+      <br /><br />
+      <img src="assets/overview-heatmap.png" alt="Mintline Spend Heatmap and Merchants" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. Unified Accounts &amp; Offline Wealth Hub</strong><br />
+      <sub>Track Savings Banks, Credit Cards, Cash Wallets, FDs, RDs, Stocks, Mutual Funds, EPF, 24K Gold (<code>grams x rate</code>), Chits, and Loans.</sub>
+      <br /><br />
+      <img src="assets/accounts-wealth.png" alt="Mintline Accounts and Wealth" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Canonical Transactions Ledger</strong><br />
+      <sub>Search merchant/UPI remark/UTR, filter by Debit/Credit/Account/Category/Type/Date/Review, sort by date or amount, with inline tagging &amp; live totals.</sub>
+      <br /><br />
+      <img src="assets/transactions-ledger.png" alt="Mintline Transactions Ledger" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>5. Statement Ingestion &amp; HIL Review Inbox</strong><br />
+      <sub>Drop password-protected PDFs or spreadsheets with live SSE progress streaming, balance-checksum verification, and merchant-grouped one-click rule learning.</sub>
+      <br /><br />
+      <img src="assets/imports-triage.png" alt="Mintline Imports and Review Queue" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>6. Auto-Detected Recurring Commitments</strong><br />
+      <sub>Detects monthly, quarterly, and yearly subscriptions, EMIs, SIPs, utilities, and payroll streams with automatic price-change alerts.</sub>
+      <br /><br />
+      <img src="assets/recurring-commitments.png" alt="Mintline Recurring Commitments" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <strong>7. System Configuration, AI Cost Telemetry &amp; Local Rules</strong><br />
+      <sub>Customize model routing tiers, auto-purge source files after verified import, inspect token cost telemetry, manage deterministic local rules, and download full JSON backups.</sub>
+      <br /><br />
+      <img src="assets/settings-telemetry.png" alt="Mintline Settings and AI Telemetry" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Key Features
+## Core Accounting &amp; Engineering Guarantees
 
-- **Balance-Verified Statement Extraction:** Parses monthly or full-year PDF, XLSX, XLS, CSV, and TXT bank/credit-card statements. A deterministic Python verifier checks `Opening + Credits - Debits == Closing` and running-balance continuity, automatically retrying mismatched PDF chunks.
-- **Exact Minor-Unit Accounting:** All monetary amounts are stored as exact integers (`paise` / `cents`) with zero floating-point rounding drift.
-- **Zero Double-Counting Multi-Source Reconciliation:**
-  - Bank and Credit Card statements act as **canonical ledgers**; payment apps (CRED, PhonePe) act as **enrichment layers** (attaching store item descriptions, tolerating reward/coin deltas, and filtering `failed` rows).
-  - Cross-account self-transfers are paired via exact 12-digit UPI UTR or fuzzy same-amount +/- 1-day matching so internal transfers never inflate inflow or spend.
-  - Same-day ACH bounce reversals are paired automatically; ATM withdrawals link to your Cash Wallet; FD/RD/SIP/Gold/Chit flows surface 1-click portfolio link suggestions.
-- **Human-in-the-Loop (HIL) Learning Loop:** Ambiguous payees are grouped by merchant in the Review Inbox. Tagging a payee once creates a deterministic local rule (0 LLM tokens) that updates all historical and future matches.
-- **Interactive AI Financial Assistant:** Ask natural-language questions over PII-free aggregated metrics for your active date window using a fast, low-cost model tier.
-- **Private &amp; Self-Hostable:** Supports built-in Google OAuth 2.0 (PKCE + `ALLOWED_EMAILS` allowlist) for Cloud Run and `AUTH_MODE=local` (Argon2id) for GCP-free local Docker hosting.
+| Area | Guarantee |
+|---|---|
+| **Exact Money Math** | All currency values stored as integer minor units (`paise` / `cents`); zero floating-point drift across balances, analytics, and exports. |
+| **Balance Checksum Verification** | Deterministic Python verifier enforces `Opening + Credits - Debits == Closing` and running-balance continuity; mismatched PDF chunks trigger targeted self-healing retries. |
+| **Zero Double-Counting** | Canonical bank/card ledgers are separated from payment-app enrichment (CRED, PhonePe). Cross-bank self-transfers are paired via 12-digit UPI UTR or +/- 1-day fuzzy matching and excluded on both legs. |
+| **Unpaired Credit Integrity** | Uploading a single bank statement accurately reflects external/untracked credits as inflow; uploading your second bank later automatically pairs matching transfers. |
+| **Idempotent Re-Uploads** | Overlapping monthly and full-FY statements deduplicate cleanly by `(account_id, utr_ref, direction, amount_minor)` or canonical row hash. |
+| **Design-System Invariants** | Automated Vitest checks enforce zero hex literals outside `web/src/styles/tokens.css` and zero unstyled native HTML select/checkbox/radio/date inputs. |
 
 ---
 
@@ -89,27 +150,28 @@ Configure model routing, auto-purge retention, ATM cash accounting, inspect per-
 
 ```mermaid
 flowchart LR
-    U["Statement Upload (PDF / XLSX / CSV / TXT)"] --> S["RAM-Only Decrypt & Page-1 PII Scrubber"]
-    S --> E["Parallel AI Extraction (LangGraph)"]
+    U["Statement Upload (PDF / XLSX / XLS / CSV / TXT)"] --> S["RAM-Only Decrypt & Page-1 PII Scrubber"]
+    S --> E["Parallel Multimodal Extraction (LangGraph)"]
     E --> V["Deterministic Balance-Checksum Verifier"]
-    V -- "Mismatch" --> R["Targeted Chunk Self-Heal"]
+    V -- "Delta != 0" --> R["Targeted Chunk Self-Heal Retry"]
     R --> V
-    V -- "Verified" --> D["UTR & Fingerprint Deduplicator"]
+    V -- "Verified" --> D["UTR & Row-Hash Deduplicator"]
     D --> C["Local Merchant Rules (0 Tokens) -> Fast Batch Tagger"]
-    C --> M["Multi-Source Reconciler (Transfers, CRED, ATM, Recurring)"]
+    C --> M["Multi-Source Reconciler (Transfers, CRED, ACH, ATM, Recurring)"]
     M --> DB[("SQLite WAL + Litestream GCS")]
-    DB --> UI["React 19 + Radix UI Terminal"]
+    DB --> UI["React 19 + Radix UI + Recharts Terminal"]
 ```
 
 ### Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| Backend API | FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, Python 3.12 |
-| Agent Pipeline | LangGraph, `google-genai` (Vertex AI via Google ADC, zero static API keys) |
-| Database &amp; Backup | SQLite (WAL mode) + Litestream continuous WAL replication to GCS |
-| Frontend | React 19, TypeScript, Vite 6, Tailwind CSS v4, Radix UI, Recharts |
-| Infrastructure | Multi-stage Docker image, Docker Compose, Terraform (`hashicorp/google ~> 6.0`) |
+| Layer | Technologies |
+|---|---|
+| **Backend API** | FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, Python 3.12 |
+| **Multi-Agent Pipeline** | LangGraph, `google-genai` (Vertex AI via Google ADC; no static API keys) |
+| **Document Processing** | PyMuPDF (RAM-only decryption + bbox PII redaction), `openpyxl`, `xlrd` |
+| **Database &amp; Replication** | SQLite (WAL mode, 10 `user_id`-scoped tables) + Litestream GCS replication |
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, Radix UI, Recharts, Vitest |
+| **Infrastructure** | Multi-stage Docker, Docker Compose, Terraform (`hashicorp/google ~> 6.0`) |
 
 ---
 
@@ -119,111 +181,143 @@ flowchart LR
 
 - **Python 3.12+** (recommended: [uv](https://docs.astral.sh/uv/))
 - **Node.js 20+** and `npm`
-- **Google Cloud ADC** (for AI statement extraction &amp; chat): `gcloud auth application-default login` with Vertex AI API enabled on your GCP project
+- **Google Cloud ADC** (for AI extraction and Ask AI chat):
+  ```bash
+  gcloud auth application-default login
+  gcloud config set project YOUR_GCP_PROJECT_ID
+  ```
 
-### 1. Clone &amp; Configure Environment
+### Option 1: Local Development
 
 ```bash
-git clone <your-repo-url>
+# 1. Clone and configure
+git clone https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents.git
 cd personal-expense-tracker-ai-agents
 cp .env.example .env
-```
+# Edit .env and set GCP_PROJECT_ID (and AUTH_MODE=local for local password login)
 
-Edit `.env`:
-- Set `GCP_PROJECT_ID` to your Google Cloud project ID (authenticated via Google ADC; no API key required).
-- Keep `AUTH_MODE=local` for local single-user setup, or switch to `AUTH_MODE=google_oauth` with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `ALLOWED_EMAILS` for Cloud Run.
-
-### 2. Run Locally (Development)
-
-```bash
-# Install backend + frontend dependencies
+# 2. Install backend + frontend dependencies and run migrations
 make install
-
-# Run database migrations
 make migrate
 
-# Terminal 1: FastAPI backend (port 8000)
+# 3. Start backend (port 8000) and frontend dev server (port 5173)
 make dev-backend
-
-# Terminal 2: Vite frontend dev server (port 5173, proxied to :8000)
 make dev-web
 ```
 
-Or build the frontend once (`cd web && npm run build`) and serve the full app directly from `http://localhost:8000`.
-Offline UI preview with synthetic fixture data is available at `http://localhost:8000/?fixtures=1` and the component gallery at `/dev/kit`.
-
-### 3. Run with Docker Compose
+To run the production frontend directly from FastAPI (`http://localhost:8000`):
 
 ```bash
+cd web && npm run build && cd ..
+make dev-backend
+```
+
+> **Instant Offline Demo Mode:** Append `?fixtures=1` to any route (e.g., `http://localhost:8000/?fixtures=1`) to explore the entire UI with realistic synthetic Indian financial data without touching the database. Visit `/dev/kit` for the live Radix UI component gallery.
+
+### Option 2: Docker Compose (Zero-GCP Local Self-Hosting)
+
+```bash
+cp .env.example .env
 docker compose up --build
 ```
 
-Open `http://localhost:8080` and create your owner account on first launch.
+Open `http://localhost:8080` and create your owner vault on first launch.
+
+<details>
+<summary><strong>Environment Variables Reference (click to expand)</strong></summary>
+
+| Variable | Default | Required | Description |
+|---|---|:---:|---|
+| `APP_NAME` | `Mintline` | No | Display brand name returned by `/api/v1/auth/config` and `/api/v1/health` |
+| `AUTH_MODE` | `local` | Yes | `local` (Argon2id password vault) or `google_oauth` (OIDC PKCE + allowlist) |
+| `SESSION_SECRET` | dev fallback | Prod | 32+ char secret for `HttpOnly` signed session cookies |
+| `DATABASE_PATH` | `./data/app.db` | No | Path to SQLite WAL database file |
+| `GCP_PROJECT_ID` | `""` | For AI | GCP project ID used by Google ADC for Vertex AI calls |
+| `VERTEX_LOCATION` | `global` | No | Vertex AI endpoint region (`global`, `us-central1`, `asia-south1`, etc.) |
+| `GEMINI_MODEL_FAST` | `gemini-4-hydrogen` | No | Lightweight model tier for Ask AI chat and batch categorization |
+| `GEMINI_MODEL_VISION` | `gemini-4-argon` | No | Multimodal vision OCR model tier for PDF statements |
+| `GEMINI_MODEL_RECONCILER` | `gemini-4-carbon` | No | Reconciliation model tier |
+| `GEMINI_MODEL_ADVISOR` | `gemini-4-neon` | No | High-precision retry model tier for balance self-healing |
+| `GOOGLE_CLIENT_ID` | `""` | OAuth | Google OAuth 2.0 Web Client ID (when `AUTH_MODE=google_oauth`) |
+| `GOOGLE_CLIENT_SECRET` | `""` | OAuth | Google OAuth 2.0 Client Secret |
+| `ALLOWED_EMAILS` | `""` | OAuth | Comma-separated allowlist of Google emails permitted to sign in |
+| `PUBLIC_BASE_URL` | `http://localhost:8000` | OAuth | External HTTPS base URL for OAuth callback redirect |
+| `GCS_BUCKET` | `""` | Cloud | GCS bucket name enabling Litestream WAL replication and statement storage |
+| `AUTO_PURGE_FILES` | `false` | No | Delete uploaded raw PDF/Excel files automatically after verified import |
+
+</details>
 
 ---
 
 ## Cloud Deployment (Terraform)
 
-Mintline deploys to a single **GCP Cloud Run** container (`max-instances = 1`, scale-to-zero) with SQLite replicated continuously via Litestream to a private GCS bucket.
+Mintline deploys to a single **GCP Cloud Run** container (`max-instances = 1`, scale-to-zero) with Litestream replicating SQLite WAL frames to a private GCS bucket.
 
 ```bash
 cd infra/terraform
 cp terraform.tfvars.example terraform.tfvars
-# Edit terraform.tfvars with your project_id, image, public_base_url, and allowed_emails
+# Fill in project_id, image, public_base_url, and allowed_emails
 
 terraform init
 terraform plan
 terraform apply
 ```
 
-Provisioned resources in `infra/terraform/`:
-- Required GCP APIs (Cloud Run, Artifact Registry, Secret Manager, Vertex AI, Storage)
-- Private Artifact Registry repository
-- Private versioned GCS bucket for Litestream SQLite replication and raw statement storage
-- Dedicated Cloud Run runtime Service Account with least-privilege IAM (`roles/aiplatform.user`, bucket admin, secret accessor)
-- Secret Manager entries for session signing key and Google OAuth credentials
+### Estimated Personal Monthly Cloud Cost
+
+| GCP Resource | Configuration | Typical Monthly Cost |
+|---|---|---|
+| **Cloud Run** | 1 vCPU, 1 GiB RAM, `min=0`, `max=1` (scale-to-zero) | **$0.00** (within Always Free tier) |
+| **Cloud Storage (GCS)** | Private versioned bucket (~50 MB SQLite WAL + PDFs) | **~$0.01 - $0.05** |
+| **Secret Manager** | 3 active secret versions (OAuth + session key) | **$0.00** (within free tier) |
+| **Vertex AI (ADC)** | ~3-5 statements/month + interactive Ask AI chat | **~$0.10 - $0.50** |
+| **Total** | Full self-hosted private wealth terminal | **< $1 / month** |
 
 ---
 
-## Project Structure
+## API Reference
 
-```text
-.
-├── assets/                 # Application screenshots for documentation
-├── backend/
-│   ├── alembic/            # SQLite schema migrations
-│   ├── app/
-│   │   ├── agents/         # LangGraph ingestion & financial advisor workflows
-│   │   ├── api/            # FastAPI routers (auth, accounts, transactions, imports, overview, settings)
-│   │   ├── auth/           # Google OAuth 2.0 PKCE + local Argon2id sessions
-│   │   ├── core/           # Exact money math, PII scrubber, PDF/Excel loaders, dedup, verifier
-│   │   ├── models/         # SQLAlchemy ORM tables (user_id scoped)
-│   │   └── services/       # Reconciler, analytics, rules, categories, audit log
-│   └── tests/              # Pytest suite (unit + FastAPI integration tests)
-├── infra/
-│   ├── docker/             # Multi-stage Dockerfile and Litestream entrypoint
-│   └── terraform/          # Pure-GCP Cloud Run + GCS + Secret Manager IaC
-├── web/
-│   ├── public/             # Mintline SVGs, favicons, and PWA manifest
-│   └── src/                # React 19 app, Radix UI design kit, charts, Vitest suite
-├── docker-compose.yml
-├── Makefile
-├── LICENSE
-└── README.md
-```
+<details>
+<summary><strong>REST &amp; SSE Endpoints (click to expand)</strong></summary>
+
+| Domain | Endpoint | Purpose |
+|---|---|---|
+| **Health** | `GET /api/v1/health` | Service status, auth mode, app name |
+| **Auth** | `GET /api/v1/auth/config` | Public auth configuration and first-run setup flag |
+| **Auth** | `POST /api/v1/auth/local/setup` / `login` | Local Argon2id vault creation and sign-in |
+| **Auth** | `GET /api/v1/auth/google/start` / `callback` | Google OAuth 2.0 PKCE login + `ALLOWED_EMAILS` check |
+| **Auth** | `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Session profile &amp; logout |
+| **Overview** | `GET /api/v1/overview?range=1Y` | KPIs, trend series, categories, top merchants, daily heatmap, recurring |
+| **Assistant** | `POST /api/v1/advisor/ask` | Fast-tier AI financial Q&amp;A over aggregated window metrics |
+| **Accounts** | `GET / POST / PATCH / DELETE /api/v1/accounts` | Full portfolio CRUD (banks, cards, FD, RD, Gold, Chits, EPF, Loans) |
+| **Transactions** | `GET /api/v1/transactions` | Search, multi-filter (direction, account, category, type, date, review), sort, pagination &amp; totals |
+| **Transactions** | `PATCH /api/v1/transactions/{id}` | Inline category, type, merchant, and notes updates |
+| **Transactions** | `GET /api/v1/transactions/export.csv` | Download full canonical ledger CSV (`mintline-transactions.csv`) |
+| **Categories** | `GET / POST /api/v1/categories` | System and custom category management |
+| **Imports** | `POST /api/v1/imports/upload` | Upload PDF/XLSX/XLS/CSV/TXT statement (canonical or enrichment) |
+| **Imports** | `GET /api/v1/imports/{id}/events` | Live Server-Sent Events (SSE) ingestion stage &amp; progress stream |
+| **Review (HIL)** | `GET /api/v1/review-queue` | Merchant-grouped unknowns + suggested portfolio links |
+| **Review (HIL)** | `POST /api/v1/review-queue/resolve` | Tag payee once, optionally save local rule, retroactively update matches |
+| **Review (HIL)** | `POST /api/v1/review-queue/link-asset` | Approve or dismiss FD/RD/SIP/Gold/Chit portfolio links |
+| **Recurring** | `GET /api/v1/recurring` | Auto-detected recurring outflows, inflows, and price-change flags |
+| **Settings** | `GET / PATCH /api/v1/settings` | Model routing, currency, FY start month, auto-purge &amp; ATM preferences |
+| **Telemetry** | `GET /api/v1/settings/ai-costs` | Cumulative USD cost and per-model token usage breakdown |
+| **Rules &amp; Backup** | `GET / DELETE /api/v1/rules`, `GET /api/v1/settings/backup.json` | Deterministic merchant rules &amp; full portable JSON vault export |
+
+</details>
 
 ---
 
 ## Testing &amp; Quality Checks
 
 ```bash
-# Backend unit & API tests + Ruff lint
+# Backend unit & integration tests (28 tests) + Ruff lint
 cd backend && ../.venv/bin/pytest -q && ../.venv/bin/ruff check app tests
 
-# Frontend unit tests, design-system invariants & production build
+# Frontend unit tests, design-system invariants (7 tests) & production build
 cd web && npx vitest run && npm run build
 
-# Infrastructure validation
+# Terraform configuration validation
 terraform -chdir=infra/terraform validate
 ```
 
@@ -231,60 +325,70 @@ terraform -chdir=infra/terraform validate
 
 ## Security &amp; Privacy Policy
 
-Mintline is built for sensitive personal financial data:
+Mintline is engineered with a zero-trust, privacy-first stance for personal financial data:
 
-1. **Local PII Scrubbing:** Page-1 statement headers (account holder email, phone, CIF/CRN/CKYC, full account numbers) are redacted before external AI extraction while keeping only the last-4 mask for account matching.
-2. **RAM-Only PDF Passwords:** Passwords supplied for encrypted bank PDFs are used strictly in memory to decrypt pages and are never logged, persisted to disk, or stored in SQLite.
-3. **Optional Source Auto-Purge:** Enable **Auto-purge raw uploaded statements** in Settings to delete uploaded PDFs/spreadsheets immediately after balance-verified import.
-4. **Hardened Sessions &amp; Auth:** OAuth 2.0 with PKCE + CSRF state cookies, `HttpOnly` / `SameSite=Lax` signed sessions, `ALLOWED_EMAILS` allowlist enforcement, Argon2id password hashing in local mode, and structured audit logging with automatic secret redaction.
-5. **No Personal Data in Git:** Never commit real bank statements, `.env`, or SQLite databases. `.gitignore` excludes `data/`, `*.db`, `.env`, and local docs.
-6. **Reporting Vulnerabilities:** Please do not open public issues for security vulnerabilities. Use GitHub Private Vulnerability Reporting (Security Advisories) or contact the maintainers privately with reproduction steps so a fix can be released before public disclosure.
+- **Local PII Redaction:** Statement page-1 headers (account holder email, phone, CIF/CRN/CKYC, full account numbers) are scrubbed locally before AI extraction while keeping only the last-4 mask for account matching.
+- **RAM-Only PDF Passwords:** Decryption passwords for protected statements are used strictly in memory and are never logged, stored in SQLite, or written to disk.
+- **Zero Static AI API Keys:** Production and local AI calls authenticate exclusively via Google Application Default Credentials (ADC) / Cloud Run workload identity.
+- **Hardened Authentication &amp; Audit Trail:** OAuth 2.0 PKCE + CSRF state cookies, `HttpOnly` / `SameSite=Lax` signed sessions, `ALLOWED_EMAILS` allowlist enforcement, Argon2id password hashing, and transactional audit logging with automatic secret redaction.
+- **Source Auto-Purge &amp; Full Portability:** Enable automatic file deletion post-import in Settings and export your entire ledger anytime as JSON or CSV.
+- **Responsible Disclosure:** Do **not** open public GitHub issues for security vulnerabilities. Report vulnerabilities privately via GitHub Security Advisories or direct maintainer contact with reproduction details so a patch can be shipped before public disclosure.
 
 ---
 
 ## Contributing
 
-Contributions of all kinds are welcome: bank/card format improvements, new wealth asset types, UI polish, bug fixes, tests, and documentation.
+Contributions are warmly welcomed across statement parsers, wealth asset types, UI polish, documentation, and tests.
 
-### Workflow
+### How to Contribute
 
-1. Fork the repository and create a topic branch from `main` (e.g., `git checkout -b feat/sbi-credit-card-parser`).
-2. Follow the engineering standards below:
-   - **Exact Money Math:** Represent all currency amounts in integer minor units (`amount_minor`); never use floats for accounting totals.
-   - **Design System Discipline:** Keep all hex color literals strictly inside `web/src/styles/tokens.css` (enforced by `colours.test.ts`). Use designed Radix UI primitives from `web/src/components/kit/index.tsx` with zero native `<select>`, `<input type="checkbox">`, `<input type="radio">`, or `<input type="date">` elements (enforced by `noNativeInputs.test.ts`).
-   - **Privacy First:** Never commit sample files containing real personal financial data; use synthetic fixtures only.
-   - **Tests Required:** Add or update tests in `backend/tests/` and/or `web/src/` and verify `pytest`, `ruff`, `vitest`, and `npm run build` all pass.
-3. Commit using clear [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`).
-4. Open a Pull Request describing the motivation, changes, and verification steps (include screenshots for UI changes).
+1. **Fork** the repository and create a branch from `main`:
+   ```bash
+   git checkout -b feat/your-feature-name
+   ```
+2. **Respect Core Invariants:**
+   - **Integer Minor-Unit Money:** Always compute and persist amounts in integer minor units (`amount_minor`). Never use `float` for totals or balances.
+   - **Token-Only UI Colors:** Never put hex color literals outside `web/src/styles/tokens.css` (enforced by `web/src/colours.test.ts`).
+   - **Designed Radix Controls Only:** Never add native `<select>`, `<input type="checkbox">`, `<input type="radio">`, or `<input type="date">` elements (enforced by `web/src/noNativeInputs.test.ts`).
+   - **Zero Real PII:** Never commit real bank statements, `.env`, or SQLite databases; always use synthetic fixtures in tests.
+3. **Verify Everything Locally:** Run `pytest`, `ruff check`, `vitest run`, and `npm run build` before opening your PR.
+4. **Commit Style:** Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`).
+5. **Open a Pull Request:** Describe the problem, your solution, and include before/after screenshots for UI changes.
 
 ### Code of Conduct
 
-Be respectful, constructive, and welcoming in all issues, pull requests, and discussions. Harassment, personal attacks, or discriminatory behavior will not be tolerated.
+All contributors and community members are expected to foster a welcoming, respectful, and harassment-free environment across issues, pull requests, and discussions. Constructive technical feedback is encouraged; personal attacks or exclusionary behavior are not tolerated.
 
 ---
 
 ## Roadmap
 
-- [ ] Multi-currency live FX conversion for USD/EUR/GBP assets
-- [ ] Mutual fund CAS / NSDL statement parser with XIRR calculation
-- [ ] Budget envelopes and monthly category spending alerts
-- [ ] Automated recurring bill reminders and anomaly notifications
-- [ ] Mobile PWA offline transaction quick-add for cash expenses
+- [ ] Multi-currency live FX conversion for USD/EUR/GBP accounts and stocks
+- [ ] Mutual fund CAS / NSDL consolidated statement importer with XIRR calculation
+- [ ] Monthly category budgets with proactive overspend alerts
+- [ ] Recurring bill due-date reminders and anomaly detection notifications
+- [ ] Mobile PWA quick-entry form for daily cash-wallet expenses
 
 ---
 
-## Contributors
+## Repository Stats &amp; Contributors
 
-Thanks to everyone helping build Mintline!
+<div align="center">
+  <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=gsantoshkumar1999/personal-expense-tracker-ai-agents" alt="Mintline Contributors" />
+  </a>
+</div>
 
-- **Santosh Kumar G** - Creator &amp; Maintainer
+<br />
 
-Want to see your name here? Check the open issues or submit a PR following the [Contributing](#contributing) guide.
+- **Santosh Kumar G** ([@gsantoshkumar1999](https://github.com/gsantoshkumar1999)) - Creator &amp; Maintainer
+
+If Mintline saves you hours of monthly spreadsheet bookkeeping, consider giving the repository a **Star**!
 
 ---
 
 ## License
 
-Mintline is released under the [MIT License](LICENSE).
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for full terms.
 
-> **Disclaimer:** Mintline is a personal bookkeeping and analytics tool for informational purposes only and does not constitute financial, tax, or investment advice.
+> **Disclaimer:** Mintline is an open-source personal bookkeeping and analytics tool provided for informational purposes only. It does not constitute financial, tax, or investment advice.

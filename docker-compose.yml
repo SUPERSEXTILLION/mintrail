@@ -1,5 +1,5 @@
 services:
-  kosh:
+  mintline:
     build:
       context: .
       dockerfile: infra/docker/Dockerfile

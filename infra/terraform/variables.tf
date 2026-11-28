@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "GCP project ID for hosting Kosh"
+  description = "GCP project ID for hosting Mintline"
   type        = string
 }
 
@@ -12,7 +12,7 @@ variable "region" {
 variable "service_name" {
   description = "Cloud Run service name"
   type        = string
-  default     = "kosh-finance"
+  default     = "mintline-finance"
 }
 
 variable "app_name" {
