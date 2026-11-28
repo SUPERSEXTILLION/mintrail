@@ -1,6 +1,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.tables import Account, Category, RecurringSeries, Transaction
@@ -14,6 +15,8 @@ def resolve_date_range(
     date_to: date | None = None,
     fy_start_month: int = 4,
     today: date | None = None,
+    db: Session | None = None,
+    user_id: int | None = None,
 ) -> tuple[date, date, str]:
     now = today or date.today()
     if date_from and date_to:
@@ -22,6 +25,16 @@ def resolve_date_range(
         return date_from, date_to, "custom"
 
     key = (preset or "1M").strip().upper()
+    if key == "ALL":
+        if db is not None and user_id is not None:
+            min_d, max_d = (
+                db.query(func.min(Transaction.txn_date), func.max(Transaction.txn_date))
+                .filter(Transaction.user_id == user_id)
+                .one()
+            )
+            if min_d and max_d:
+                return min_d, max_d, "All"
+        return now - timedelta(days=364), now, "All"
     if key == "7D":
         return now - timedelta(days=6), now, "7d"
     if key == "14D":
@@ -41,6 +54,24 @@ def resolve_date_range(
     return now - timedelta(days=29), now, "1M"
 
 
+def _is_paired_internal_transfer(t: Transaction) -> bool:
+    return t.txn_type == "transfer" and t.transfer_group_id is not None
+
+
+def _counts_as_inflow(t: Transaction) -> bool:
+    """Count explicit income AND unpaired credits entering tracked accounts.
+
+    Paired self-transfers (transfer_group_id != None) are strictly excluded so
+    moving money between two tracked accounts never double-counts inflow.
+    Refunds are netted against gross_expense instead of inflating inflow.
+    """
+    if _is_paired_internal_transfer(t):
+        return False
+    if t.txn_type == "income":
+        return True
+    return t.direction == "credit" and t.txn_type not in {"refund", "investment_flow"}
+
+
 def _compute_period_kpis(txns: list[Transaction]) -> dict:
     inflow = 0
     gross_expense = 0
@@ -50,7 +81,9 @@ def _compute_period_kpis(txns: list[Transaction]) -> dict:
     cash_withdrawals = 0
 
     for t in txns:
-        if t.txn_type == "income":
+        if _is_paired_internal_transfer(t):
+            transfers += t.amount_minor
+        elif _counts_as_inflow(t):
             inflow += t.amount_minor
         elif t.txn_type == "expense":
             gross_expense += t.amount_minor
@@ -136,7 +169,9 @@ def get_overview_analytics(
 
     for t in curr_txns:
         b = _bucket_key(t.txn_date, bucket)
-        if t.txn_type == "income":
+        if _is_paired_internal_transfer(t):
+            continue
+        if _counts_as_inflow(t):
             trend_map[b]["inflow_minor"] += t.amount_minor
         elif t.txn_type == "expense":
             trend_map[b]["outflow_minor"] += t.amount_minor

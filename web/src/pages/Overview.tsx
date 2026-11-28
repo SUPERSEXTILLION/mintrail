@@ -122,13 +122,13 @@ export default function OverviewPage() {
               prevMinor={view.data.kpis.prev.true_spend_minor}
               dir="upBad"
               currency={currency}
-              dotColor="var(--color-ember)"
+              dotColor="var(--color-crit)"
               compare={prevPhrase(view.range)}
               href={`/transactions${suffix}`}
               note={
                 view.data.kpis.refunds_minor > 0
                   ? `Net of ${formatCompactMoney(view.data.kpis.refunds_minor, currency)} refunds`
-                  : "Excludes self-transfers"
+                  : "Excludes paired transfers"
               }
             />
             <KpiCard
@@ -175,7 +175,22 @@ export default function OverviewPage() {
             </Card>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          {/* Full-width calendar cadence matrix spanning the entire selected date range */}
+          <Card
+            eyebrow="Cadence Matrix"
+            title="Daily spend heatmap"
+            subtitle={`Full daily spend matrix from ${view.data.range.from} to ${view.data.range.to}`}
+            action={<span className="mono text-[11px] text-ash">{rangeLabel(view.range)}</span>}
+          >
+            <SpendHeatmap
+              cells={view.data.heatmap}
+              fromDate={view.data.range.from}
+              toDate={view.data.range.to}
+              currency={currency}
+            />
+          </Card>
+
+          <div className="grid gap-5 lg:grid-cols-2">
             <Card
               eyebrow="Counterparties"
               title="Top merchants"
@@ -196,21 +211,13 @@ export default function OverviewPage() {
                           {m.category} · {m.count} txns
                         </div>
                       </div>
-                      <span className="mono shrink-0 font-medium text-chalk">
-                        {formatMoney(m.amount_minor, currency)}
+                      <span className="mono shrink-0 font-medium text-crit">
+                        -{formatMoney(m.amount_minor, currency)}
                       </span>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
-
-            <Card
-              eyebrow="Cadence Matrix"
-              title="Daily spend heatmap"
-              subtitle="Last 28 active days in window"
-            >
-              <SpendHeatmap cells={view.data.heatmap} currency={currency} />
             </Card>
 
             <Card
@@ -230,7 +237,7 @@ export default function OverviewPage() {
                 <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-ash">
                   Estimated monthly fixed outflow
                 </div>
-                <div className="display mt-1 text-xl font-medium text-chalk tabular-nums">
+                <div className="display mt-1 text-xl font-medium text-crit tabular-nums">
                   {formatMoney(view.data.recurring_summary.monthly_commitment_minor, currency)}
                 </div>
               </div>
@@ -248,8 +255,8 @@ export default function OverviewPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {r.price_changed && <Badge tone="ember">Changed</Badge>}
-                      <span className="mono font-medium text-chalk">
-                        {formatCompactMoney(r.typical_amount_minor, currency)}
+                      <span className="mono font-medium text-crit">
+                        -{formatCompactMoney(r.typical_amount_minor, currency)}
                       </span>
                     </div>
                   </li>

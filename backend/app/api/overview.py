@@ -34,6 +34,8 @@ def overview_endpoint(
         date_from=date_from,
         date_to=date_to,
         fy_start_month=user.fy_start_month,
+        db=db,
+        user_id=user.id,
     )
     return get_overview_analytics(
         db,
@@ -57,6 +59,8 @@ async def advisor_ask(
         date_from=body.date_from,
         date_to=body.date_to,
         fy_start_month=user.fy_start_month,
+        db=db,
+        user_id=user.id,
     )
     return await answer_financial_question(
         db=db,

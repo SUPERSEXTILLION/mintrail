@@ -10,6 +10,63 @@ import {
 import { formatCompactMoney, formatMoney } from "../lib/format";
 import type { OverviewData } from "../lib/types";
 
+function CashFlowTooltip({
+  active,
+  payload,
+  label,
+  currency,
+}: {
+  active?: boolean;
+  payload?: { dataKey?: string; value?: number }[];
+  label?: string;
+  currency: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const rows = [
+    {
+      key: "inflow_minor",
+      label: "Inflow",
+      dot: "var(--color-signal)",
+      textClass: "text-signal",
+    },
+    {
+      key: "outflow_minor",
+      label: "True Spend",
+      dot: "var(--color-crit)",
+      textClass: "text-crit",
+    },
+    {
+      key: "investment_minor",
+      label: "Investments",
+      dot: "var(--color-moss-70)",
+      textClass: "text-moss-80",
+    },
+  ];
+  const byKey = new Map(payload.map((p) => [p.dataKey, Number(p.value ?? 0)]));
+
+  return (
+    <div className="rounded-input border border-circuit bg-ground px-3.5 py-2.5 text-xs shadow-[var(--shadow-pop)]">
+      <div className="mono mb-1.5 text-[11px] uppercase tracking-[0.06em] text-moss-70">{label}</div>
+      <div className="space-y-1">
+        {rows.map((r) => {
+          if (!byKey.has(r.key)) return null;
+          return (
+            <div key={r.key} className="mono flex items-center justify-between gap-4 text-[11px]">
+              <span className="flex items-center gap-1.5 text-t2">
+                <span className="size-2 rounded-pill" style={{ background: r.dot }} />
+                {r.label}
+              </span>
+              <span className={`font-medium ${r.textClass}`}>
+                {formatMoney(byKey.get(r.key) ?? 0, currency)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function CashFlowChart({
   trend,
   currency = "INR",
@@ -35,8 +92,8 @@ export default function CashFlowChart({
               <stop offset="95%" stopColor="var(--color-signal)" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="koshOutflow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--color-ember)" stopOpacity={0.22} />
-              <stop offset="95%" stopColor="var(--color-ember)" stopOpacity={0} />
+              <stop offset="5%" stopColor="var(--color-crit)" stopOpacity={0.22} />
+              <stop offset="95%" stopColor="var(--color-crit)" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" vertical={false} />
@@ -54,22 +111,8 @@ export default function CashFlowChart({
             width={64}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--color-ground)",
-              borderColor: "var(--color-circuit)",
-              borderRadius: "10px",
-              fontSize: "12px",
-              fontFamily: "var(--font-mono)",
-              color: "var(--color-t1)",
-            }}
-            formatter={(val, name) => [
-              formatMoney(Number(val), currency),
-              name === "inflow_minor"
-                ? "Inflow"
-                : name === "outflow_minor"
-                  ? "True Spend"
-                  : "Investments",
-            ]}
+            wrapperStyle={{ zIndex: 30, outline: "none" }}
+            content={<CashFlowTooltip currency={currency} />}
           />
           <Area
             type="monotone"
@@ -81,7 +124,7 @@ export default function CashFlowChart({
           <Area
             type="monotone"
             dataKey="outflow_minor"
-            stroke="var(--color-ember)"
+            stroke="var(--color-crit)"
             strokeWidth={1.75}
             fill="url(#koshOutflow)"
           />

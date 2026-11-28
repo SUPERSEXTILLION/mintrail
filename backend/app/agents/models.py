@@ -175,7 +175,12 @@ class GeminiClient:
         prompt = (
             "Categorize each financial transaction into the best matching category from the allowed list. "
             "Use merchant_clean, upi_remark, enrichment_title, direction, and amount_minor. "
-            "Set confidence < 0.75 if the payee is an ambiguous person name or generic checkout gateway "
+            "Rules for txn_type:\n"
+            "- Only use txn_type='transfer' for self-transfers between the user's own accounts "
+            "or credit card bill payments.\n"
+            "- Incoming credits from other individuals, salary, interest, or cashback must be "
+            "txn_type='income' (or 'refund' for merchant reversals).\n"
+            "- Set confidence < 0.75 if the payee is an ambiguous person name or generic checkout gateway "
             "(e.g., Razorpay Checkout) so the user can review it.\n"
             f"Allowed categories: {json.dumps(categories)}\n"
             f"Transactions: {json.dumps(items)}"

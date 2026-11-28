@@ -1,4 +1,4 @@
-export const PRESETS = ["7d", "14d", "1M", "3M", "6M", "1Y", "FY"] as const;
+export const PRESETS = ["7d", "14d", "1M", "3M", "6M", "1Y", "FY", "All"] as const;
 export type Preset = (typeof PRESETS)[number];
 export type Range = { preset: Preset } | { from: string; to: string };
 
@@ -42,10 +42,13 @@ export function rangeLabel(range: Range): string {
       return "Last 1 year";
     case "FY":
       return "Financial Year";
+    case "All":
+      return "All Time";
   }
 }
 
 export function prevPhrase(range: Range): string {
   if ("from" in range) return "vs prior period";
+  if (range.preset === "All") return "vs prior span";
   return `vs prior ${range.preset}`;
 }

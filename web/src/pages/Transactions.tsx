@@ -1,14 +1,17 @@
-import { Download, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSession } from "../app/session";
 import {
   Badge,
   Button,
   Card,
+  Checkbox,
+  DateRangePopover,
   EmptyState,
   ErrorState,
   Field,
   PageHeader,
+  SegmentedControl,
   Select,
   Sheet,
   Skeleton,
@@ -16,35 +19,118 @@ import {
 } from "../components/kit";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/format";
-import type { CategoryItem, TransactionItem } from "../lib/types";
+import type { AccountItem, CategoryItem, TransactionItem } from "../lib/types";
+
+type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc" | "merchant_asc";
+type DirectionFilter = "all" | "debit" | "credit";
+
+type TxnsResponse = {
+  total: number;
+  limit: number;
+  offset: number;
+  summary?: {
+    credit_minor: number;
+    debit_minor: number;
+    net_minor: number;
+  };
+  items: TransactionItem[];
+};
+
+const PAGE_SIZE = 50;
 
 export default function TransactionsPage() {
   const { me } = useSession();
   const [txns, setTxns] = useState<TransactionItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [summary, setSummary] = useState<{ credit_minor: number; debit_minor: number; net_minor: number }>({
+    credit_minor: 0,
+    debit_minor: 0,
+    net_minor: 0,
+  });
+  const [accounts, setAccounts] = useState<AccountItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Filters & sorting (most recent spend on top by default)
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [direction, setDirection] = useState<DirectionFilter>("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [accountFilter, setAccountFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [onlyReview, setOnlyReview] = useState(false);
+  const [dateRange, setDateRange] = useState<{ from: string; to: string } | null>(null);
+  const [sortBy, setSortBy] = useState<SortKey>("date_desc");
+  const [offset, setOffset] = useState(0);
+
+  // Category creation sheet
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatKind, setNewCatKind] = useState<"expense" | "income" | "transfer" | "investment">("expense");
 
   const currency = me?.default_currency || "INR";
 
-  const load = async () => {
+  const hasActiveFilters = Boolean(
+    appliedSearch ||
+      direction !== "all" ||
+      typeFilter !== "all" ||
+      accountFilter !== "all" ||
+      categoryFilter !== "all" ||
+      onlyReview ||
+      dateRange !== null,
+  );
+
+  const loadMeta = async () => {
+    try {
+      const [aRes, cRes] = await Promise.all([
+        api<{ items: AccountItem[] }>("/api/v1/accounts"),
+        api<{ items: CategoryItem[] }>("/api/v1/categories"),
+      ]);
+      setAccounts(aRes.items);
+      setCategories(cRes.items);
+    } catch {
+      // meta errors surface on main load
+    }
+  };
+
+  const loadTransactions = async () => {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
-      if (search.trim()) params.set("q", search.trim());
+      if (appliedSearch.trim()) params.set("q", appliedSearch.trim());
+      if (direction !== "all") params.set("direction", direction);
       if (typeFilter !== "all") params.set("txn_type", typeFilter);
-      const [tRes, cRes] = await Promise.all([
-        api<{ items: TransactionItem[] }>(`/api/v1/transactions?${params.toString()}`),
-        api<{ items: CategoryItem[] }>("/api/v1/categories"),
-      ]);
+      if (accountFilter !== "all") params.set("account_id", accountFilter);
+      if (categoryFilter === "uncategorized") {
+        params.set("uncategorized", "true");
+      } else if (categoryFilter !== "all") {
+        params.set("category_id", categoryFilter);
+      }
+      if (onlyReview) params.set("needs_review", "true");
+      if (dateRange) {
+        params.set("from", dateRange.from);
+        params.set("to", dateRange.to);
+      }
+      params.set("sort_by", sortBy);
+      params.set("limit", String(PAGE_SIZE));
+      params.set("offset", String(offset));
+
+      const tRes = await api<TxnsResponse>(`/api/v1/transactions?${params.toString()}`);
       setTxns(tRes.items);
-      setCategories(cRes.items);
+      setTotal(tRes.total ?? tRes.items.length);
+      if (tRes.summary) {
+        setSummary(tRes.summary);
+      } else {
+        const cr = tRes.items
+          .filter((i) => i.direction === "credit")
+          .reduce((acc, i) => acc + i.amount_minor, 0);
+        const dr = tRes.items
+          .filter((i) => i.direction === "debit")
+          .reduce((acc, i) => acc + i.amount_minor, 0);
+        setSummary({ credit_minor: cr, debit_minor: dr, net_minor: cr - dr });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load transactions");
     } finally {
@@ -53,13 +139,39 @@ export default function TransactionsPage() {
   };
 
   useEffect(() => {
-    void load();
+    void loadMeta();
+  }, []);
+
+  useEffect(() => {
+    void loadTransactions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeFilter]);
+  }, [appliedSearch, direction, typeFilter, accountFilter, categoryFilter, onlyReview, dateRange, sortBy, offset]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setAppliedSearch("");
+    setDirection("all");
+    setTypeFilter("all");
+    setAccountFilter("all");
+    setCategoryFilter("all");
+    setOnlyReview(false);
+    setDateRange(null);
+    setSortBy("date_desc");
+    setOffset(0);
+  };
+
+  const toggleHeaderSort = (field: "date" | "amount") => {
+    setOffset(0);
+    if (field === "date") {
+      setSortBy((prev) => (prev === "date_desc" ? "date_asc" : "date_desc"));
+    } else {
+      setSortBy((prev) => (prev === "amount_desc" ? "amount_asc" : "amount_desc"));
+    }
+  };
 
   const changeCategory = async (txnId: number, categoryIdStr: string) => {
     const cid = Number(categoryIdStr);
-    await api(`/api/v1/transactions/${txnId}`, {
+    const updated = await api<TransactionItem>(`/api/v1/transactions/${txnId}`, {
       method: "PATCH",
       body: { category_id: cid },
     });
@@ -70,7 +182,8 @@ export default function TransactionsPage() {
           ? {
               ...t,
               category_id: cid,
-              category_name: cat?.name || t.category_name,
+              category_name: cat?.name || updated.category_name || t.category_name,
+              txn_type: updated.txn_type || t.txn_type,
               needs_review: false,
             }
           : t,
@@ -87,17 +200,26 @@ export default function TransactionsPage() {
     });
     setNewCatName("");
     setCatModalOpen(false);
-    await load();
+    await loadMeta();
   };
 
   const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
+  const accountFilterOptions = [
+    { value: "all", label: "All accounts" },
+    ...accounts.map((a) => ({ value: String(a.id), label: a.name })),
+  ];
+  const categoryFilterOptions = [
+    { value: "all", label: "All categories" },
+    { value: "uncategorized", label: "Uncategorized" },
+    ...catOptions,
+  ];
 
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow="Canonical Ledger · Enriched"
         title="Transactions"
-        subtitle="Bank and credit card ledger with CRED/PhonePe enrichment, UTR deduplication, and inline tagging"
+        subtitle="Filter by direction, account, category, type, or date range with recent activity on top"
         actions={
           <>
             <Button variant="engraved" size="sm" onClick={() => setCatModalOpen(true)}>
@@ -116,44 +238,173 @@ export default function TransactionsPage() {
       />
 
       <Card>
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <form
-            className="flex min-w-[220px] flex-1 gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void load();
-            }}
-          >
-            <TextInput
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search merchant, UPI remark, narration, CRED item..."
-              aria-label="Search transactions"
-            />
-            <Button type="submit" variant="engraved" size="md">
-              Search
-            </Button>
-          </form>
-          <div className="w-48">
-            <Select
-              ariaLabel="Filter by transaction type"
-              value={typeFilter}
-              onValueChange={setTypeFilter}
+        {/* Filter & Sort Command Bar */}
+        <div className="mb-5 space-y-3 border-b border-divider pb-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <form
+              className="flex min-w-[220px] flex-1 gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setOffset(0);
+                setAppliedSearch(search);
+              }}
+            >
+              <TextInput
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search merchant, UPI remark, narration, UTR..."
+                aria-label="Search transactions"
+              />
+              <Button type="submit" variant="engraved" size="md">
+                Search
+              </Button>
+            </form>
+
+            <SegmentedControl
+              label="Direction filter"
+              value={direction}
+              onChange={(v) => {
+                setOffset(0);
+                setDirection(v);
+              }}
               options={[
-                { value: "all", label: "All types" },
-                { value: "expense", label: "Expenses" },
-                { value: "income", label: "Income" },
-                { value: "transfer", label: "Self-Transfers" },
-                { value: "investment_flow", label: "Investments" },
-                { value: "cash_withdrawal", label: "ATM Cash" },
-                { value: "refund", label: "Refunds" },
+                ["all", "All"],
+                ["debit", "Debits"],
+                ["credit", "Credits"],
               ]}
             />
+
+            <DateRangePopover
+              active={dateRange !== null}
+              from={dateRange?.from || ""}
+              to={dateRange?.to || ""}
+              onSelect={(r) => {
+                setOffset(0);
+                setDateRange(r);
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-44">
+              <Select
+                ariaLabel="Filter by account"
+                value={accountFilter}
+                onValueChange={(v) => {
+                  setOffset(0);
+                  setAccountFilter(v);
+                }}
+                options={accountFilterOptions}
+              />
+            </div>
+
+            <div className="w-48">
+              <Select
+                ariaLabel="Filter by category"
+                value={categoryFilter}
+                onValueChange={(v) => {
+                  setOffset(0);
+                  setCategoryFilter(v);
+                }}
+                options={categoryFilterOptions}
+              />
+            </div>
+
+            <div className="w-40">
+              <Select
+                ariaLabel="Filter by transaction type"
+                value={typeFilter}
+                onValueChange={(v) => {
+                  setOffset(0);
+                  setTypeFilter(v);
+                }}
+                options={[
+                  { value: "all", label: "All types" },
+                  { value: "expense", label: "Expenses" },
+                  { value: "income", label: "Income" },
+                  { value: "transfer", label: "Self-Transfers" },
+                  { value: "investment_flow", label: "Investments" },
+                  { value: "cash_withdrawal", label: "ATM Cash" },
+                  { value: "refund", label: "Refunds" },
+                ]}
+              />
+            </div>
+
+            <div className="w-44">
+              <Select
+                ariaLabel="Sort transactions"
+                value={sortBy}
+                onValueChange={(v) => {
+                  setOffset(0);
+                  setSortBy(v as SortKey);
+                }}
+                options={[
+                  { value: "date_desc", label: "Sort: Newest first" },
+                  { value: "date_asc", label: "Sort: Oldest first" },
+                  { value: "amount_desc", label: "Sort: Highest amount" },
+                  { value: "amount_asc", label: "Sort: Lowest amount" },
+                  { value: "merchant_asc", label: "Sort: Merchant A-Z" },
+                ]}
+              />
+            </div>
+
+            <div className="px-1">
+              <Checkbox
+                checked={onlyReview}
+                onCheckedChange={(v) => {
+                  setOffset(0);
+                  setOnlyReview(v);
+                }}
+                label="Needs review"
+              />
+            </div>
+
+            {hasActiveFilters && (
+              <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
+                <RotateCcw className="size-3.5" />
+                <span>Clear</span>
+              </Button>
+            )}
           </div>
         </div>
 
+        {/* Filtered totals summary strip */}
+        {!loading && !error && (
+          <div className="mono mb-4 flex flex-wrap items-center justify-between gap-3 rounded-input border border-line bg-abyss px-4 py-2.5 text-xs">
+            <span className="text-ash">
+              Showing <span className="text-t1">{txns.length}</span> of{" "}
+              <span className="text-t1">{total}</span> transactions
+            </span>
+            <div className="flex flex-wrap items-center gap-5">
+              <span>
+                <span className="text-t3">Credits: </span>
+                <span className="font-medium text-signal">
+                  +{formatMoney(summary.credit_minor, currency)}
+                </span>
+              </span>
+              <span>
+                <span className="text-t3">Debits: </span>
+                <span className="font-medium text-crit">
+                  -{formatMoney(summary.debit_minor, currency)}
+                </span>
+              </span>
+              <span>
+                <span className="text-t3">Net: </span>
+                <span
+                  className={
+                    summary.net_minor >= 0 ? "font-medium text-signal" : "font-medium text-crit"
+                  }
+                >
+                  {summary.net_minor >= 0 ? "+" : ""}
+                  {formatMoney(summary.net_minor, currency)}
+                </span>
+              </span>
+            </div>
+          </div>
+        )}
+
         {error ? (
-          <ErrorState message={error} retry={() => void load()} />
+          <ErrorState message={error} retry={() => void loadTransactions()} />
         ) : loading ? (
           <div className="space-y-2.5">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -163,70 +414,140 @@ export default function TransactionsPage() {
         ) : txns.length === 0 ? (
           <EmptyState
             title="No matching transactions"
-            body="Upload a PDF, Excel, or CSV bank statement on Imports to populate your canonical ledger."
+            body={
+              hasActiveFilters
+                ? "Try clearing or relaxing one of your active filters."
+                : "Upload a PDF, Excel, or CSV bank statement on Imports to populate your canonical ledger."
+            }
+            action={
+              hasActiveFilters ? (
+                <Button variant="secondary" size="sm" onClick={resetFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-xs">
-              <thead className="border-b border-divider text-[11px] uppercase tracking-[0.06em] text-ash">
-                <tr>
-                  <th className="py-3 pr-3 font-medium">Date</th>
-                  <th className="py-3 pr-3 font-medium">Merchant &amp; Narration</th>
-                  <th className="py-3 pr-3 font-medium">Account</th>
-                  <th className="py-3 pr-3 font-medium">Category</th>
-                  <th className="py-3 text-right font-medium">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {txns.map((t) => (
-                  <tr key={t.id} className="t-ui hover:bg-raise/50">
-                    <td className="mono py-3.5 pr-3 whitespace-nowrap text-t2">
-                      <div>{t.txn_date}</div>
-                      {t.txn_time && <div className="text-[11px] text-t3">{t.txn_time}</div>}
-                    </td>
-                    <td className="py-3.5 pr-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-t1">
-                          {t.enrichment_title || t.merchant_clean}
-                        </span>
-                        {t.enrichment_title && <Badge tone="violet">Enriched</Badge>}
-                        {t.transfer_group_id && <Badge tone="iris">Transfer</Badge>}
-                        {t.txn_type === "cash_withdrawal" && <Badge tone="med">ATM Cash</Badge>}
-                        {t.needs_review && <Badge tone="ember">Review</Badge>}
-                      </div>
-                      <div
-                        className="mono mt-1 max-w-md truncate text-[11px] text-t3"
-                        title={t.raw_narration}
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-xs">
+                <thead className="border-b border-divider text-[11px] uppercase tracking-[0.06em] text-ash">
+                  <tr>
+                    <th className="py-3 pr-3 font-medium">
+                      <button
+                        type="button"
+                        onClick={() => toggleHeaderSort("date")}
+                        className="inline-flex cursor-pointer items-center gap-1 hover:text-t1"
                       >
-                        {t.upi_remark ? `remark:${t.upi_remark} | ` : ""}
-                        {t.raw_narration}
-                      </div>
-                    </td>
-                    <td className="py-3.5 pr-3 whitespace-nowrap text-ash">{t.account_name}</td>
-                    <td className="py-3.5 pr-3">
-                      <div className="w-44">
-                        <Select
-                          ariaLabel={`Category for ${t.merchant_clean}`}
-                          value={t.category_id ? String(t.category_id) : ""}
-                          onValueChange={(v) => void changeCategory(t.id, v)}
-                          options={catOptions}
-                          placeholder="Uncategorized"
-                        />
-                      </div>
-                    </td>
-                    <td
-                      className={`mono py-3.5 text-right text-[13px] font-medium whitespace-nowrap ${
-                        t.direction === "credit" ? "text-signal" : "text-chalk"
-                      }`}
-                    >
-                      {t.direction === "credit" ? "+" : "-"}
-                      {formatMoney(t.amount_minor, currency)}
-                    </td>
+                        <span>Date</span>
+                        {sortBy === "date_desc" ? (
+                          <ArrowDown className="size-3 text-signal" />
+                        ) : sortBy === "date_asc" ? (
+                          <ArrowUp className="size-3 text-signal" />
+                        ) : (
+                          <ArrowUpDown className="size-3 text-t3" />
+                        )}
+                      </button>
+                    </th>
+                    <th className="py-3 pr-3 font-medium">Merchant &amp; Narration</th>
+                    <th className="py-3 pr-3 font-medium">Account</th>
+                    <th className="py-3 pr-3 font-medium">Category</th>
+                    <th className="py-3 text-right font-medium">
+                      <button
+                        type="button"
+                        onClick={() => toggleHeaderSort("amount")}
+                        className="inline-flex cursor-pointer items-center justify-end gap-1 hover:text-t1"
+                      >
+                        <span>Amount</span>
+                        {sortBy === "amount_desc" ? (
+                          <ArrowDown className="size-3 text-signal" />
+                        ) : sortBy === "amount_asc" ? (
+                          <ArrowUp className="size-3 text-signal" />
+                        ) : (
+                          <ArrowUpDown className="size-3 text-t3" />
+                        )}
+                      </button>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {txns.map((t) => (
+                    <tr key={t.id} className="t-ui hover:bg-raise/50">
+                      <td className="mono py-3.5 pr-3 whitespace-nowrap text-t2">
+                        <div>{t.txn_date}</div>
+                        {t.txn_time && <div className="text-[11px] text-t3">{t.txn_time}</div>}
+                      </td>
+                      <td className="py-3.5 pr-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-t1">
+                            {t.enrichment_title || t.merchant_clean}
+                          </span>
+                          {t.enrichment_title && <Badge tone="violet">Enriched</Badge>}
+                          {t.transfer_group_id && <Badge tone="iris">Transfer</Badge>}
+                          {t.txn_type === "cash_withdrawal" && <Badge tone="med">ATM Cash</Badge>}
+                          {t.txn_type === "refund" && <Badge tone="mint">Refund</Badge>}
+                          {t.needs_review && <Badge tone="ember">Review</Badge>}
+                        </div>
+                        <div
+                          className="mono mt-1 max-w-md truncate text-[11px] text-t3"
+                          title={t.raw_narration}
+                        >
+                          {t.upi_remark ? `remark:${t.upi_remark} | ` : ""}
+                          {t.raw_narration}
+                        </div>
+                      </td>
+                      <td className="py-3.5 pr-3 whitespace-nowrap text-ash">{t.account_name}</td>
+                      <td className="py-3.5 pr-3">
+                        <div className="w-44">
+                          <Select
+                            ariaLabel={`Category for ${t.merchant_clean}`}
+                            value={t.category_id ? String(t.category_id) : ""}
+                            onValueChange={(v) => void changeCategory(t.id, v)}
+                            options={catOptions}
+                            placeholder="Uncategorized"
+                          />
+                        </div>
+                      </td>
+                      <td
+                        className={`mono py-3.5 text-right text-[13px] font-medium whitespace-nowrap ${
+                          t.direction === "credit" ? "text-signal" : "text-crit"
+                        }`}
+                      >
+                        {t.direction === "credit" ? "+" : "-"}
+                        {formatMoney(t.amount_minor, currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {total > PAGE_SIZE && (
+              <div className="mt-4 flex items-center justify-between border-t border-divider pt-4 text-xs">
+                <span className="mono text-ash">
+                  Page {Math.floor(offset / PAGE_SIZE) + 1} of {Math.ceil(total / PAGE_SIZE)}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={offset === 0}
+                    onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={offset + PAGE_SIZE >= total}
+                    onClick={() => setOffset((o) => o + PAGE_SIZE)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </Card>
 

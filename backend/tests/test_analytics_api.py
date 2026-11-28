@@ -147,10 +147,42 @@ def test_overview_analytics_true_spend_review_queue_and_transactions_api(tmp_pat
         rq2 = client.get("/api/v1/review-queue")
         assert rq2.json()["merchant_groups"] == []
 
-        # Transactions endpoint supports search & CSV export
+        # Transactions endpoint supports search, direction, sorting, summary & CSV export
         txns_resp = client.get("/api/v1/transactions?q=Swiggy")
         assert txns_resp.status_code == 200
         assert txns_resp.json()["total"] == 2
+        assert txns_resp.json()["summary"]["debit_minor"] == 200000
+        assert txns_resp.json()["summary"]["credit_minor"] == 50000
+
+        debits_desc = client.get("/api/v1/transactions?direction=debit&sort_by=amount_desc")
+        assert debits_desc.status_code == 200
+        debit_amounts = [item["amount_minor"] for item in debits_desc.json()["items"]]
+        assert debit_amounts == sorted(debit_amounts, reverse=True)
+
+        # Unpaired credit transfer counts as inflow; ALL preset spans full history
+        with SessionLocal() as db:
+            user = db.query(User).one()
+            kotak = db.query(Account).filter(Account.name == "Kotak Savings").one()
+            db.add(
+                Transaction(
+                    user_id=user.id,
+                    account_id=kotak.id,
+                    dedup_key="unpaired-cr-1",
+                    txn_date=date(2026, 3, 15),
+                    direction="credit",
+                    amount_minor=1500000,
+                    txn_type="transfer",
+                    merchant_clean="External Transfer In",
+                    transfer_group_id=None,
+                )
+            )
+            db.commit()
+
+        ov_all = client.get("/api/v1/overview?range=ALL")
+        assert ov_all.status_code == 200
+        assert ov_all.json()["kpis"]["inflow_minor"] == 9000000
+        assert ov_all.json()["range"]["from"] == "2026-03-01"
+        assert ov_all.json()["range"]["to"] == "2026-03-15"
 
         csv_resp = client.get("/api/v1/transactions/export.csv")
         assert csv_resp.status_code == 200

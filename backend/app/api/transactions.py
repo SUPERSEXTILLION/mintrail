@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
-from sqlalchemy import or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, get_db
@@ -54,29 +54,31 @@ def _serialize_txn(t: Transaction, acct_map: dict[int, str], cat_map: dict[int, 
     }
 
 
-@router.get("/transactions")
-def list_transactions(
-    date_from: date | None = Query(default=None, alias="from"),
-    date_to: date | None = Query(default=None, alias="to"),
-    account_id: int | None = Query(default=None),
-    category_id: int | None = Query(default=None),
-    txn_type: str | None = Query(default=None),
-    needs_review: bool | None = Query(default=None),
-    q: str | None = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> dict:
-    query = db.query(Transaction).filter(Transaction.user_id == user.id)
+def _apply_filters(
+    query,
+    *,
+    date_from: date | None,
+    date_to: date | None,
+    account_id: int | None,
+    category_id: int | None,
+    uncategorized: bool | None,
+    direction: str | None,
+    txn_type: str | None,
+    needs_review: bool | None,
+    q: str | None,
+):
     if date_from:
         query = query.filter(Transaction.txn_date >= date_from)
     if date_to:
         query = query.filter(Transaction.txn_date <= date_to)
     if account_id is not None:
         query = query.filter(Transaction.account_id == account_id)
-    if category_id is not None:
+    if uncategorized:
+        query = query.filter(Transaction.category_id.is_(None))
+    elif category_id is not None:
         query = query.filter(Transaction.category_id == category_id)
+    if direction in {"debit", "credit"}:
+        query = query.filter(Transaction.direction == direction)
     if txn_type:
         query = query.filter(Transaction.txn_type == txn_type)
     if needs_review is not None:
@@ -89,23 +91,86 @@ def list_transactions(
                 Transaction.raw_narration.ilike(like),
                 Transaction.upi_remark.ilike(like),
                 Transaction.enrichment_title.ilike(like),
+                Transaction.utr_ref.ilike(like),
             )
         )
+    return query
+
+
+@router.get("/transactions")
+def list_transactions(
+    date_from: date | None = Query(default=None, alias="from"),
+    date_to: date | None = Query(default=None, alias="to"),
+    account_id: int | None = Query(default=None),
+    category_id: int | None = Query(default=None),
+    uncategorized: bool | None = Query(default=None),
+    direction: str | None = Query(default=None),
+    txn_type: str | None = Query(default=None),
+    needs_review: bool | None = Query(default=None),
+    sort_by: str = Query(default="date_desc"),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    base_query = db.query(Transaction).filter(Transaction.user_id == user.id)
+    query = _apply_filters(
+        base_query,
+        date_from=date_from,
+        date_to=date_to,
+        account_id=account_id,
+        category_id=category_id,
+        uncategorized=uncategorized,
+        direction=direction,
+        txn_type=txn_type,
+        needs_review=needs_review,
+        q=q,
+    )
 
     total = query.count()
-    rows = (
-        query.order_by(Transaction.txn_date.desc(), Transaction.id.desc()).offset(offset).limit(limit).all()
-    )
+    credit_sum, debit_sum = query.with_entities(
+        func.coalesce(
+            func.sum(case((Transaction.direction == "credit", Transaction.amount_minor), else_=0)),
+            0,
+        ),
+        func.coalesce(
+            func.sum(case((Transaction.direction == "debit", Transaction.amount_minor), else_=0)),
+            0,
+        ),
+    ).one()
+
+    sort_key = (sort_by or "date_desc").strip().lower()
+    if sort_key == "date_asc":
+        order_clauses = (Transaction.txn_date.asc(), Transaction.txn_time.asc(), Transaction.id.asc())
+    elif sort_key == "amount_desc":
+        order_clauses = (Transaction.amount_minor.desc(), Transaction.txn_date.desc(), Transaction.id.desc())
+    elif sort_key == "amount_asc":
+        order_clauses = (Transaction.amount_minor.asc(), Transaction.txn_date.desc(), Transaction.id.desc())
+    elif sort_key == "merchant_asc":
+        order_clauses = (func.lower(Transaction.merchant_clean).asc(), Transaction.txn_date.desc())
+    else:
+        # Default: most recent spend / activity on top
+        order_clauses = (Transaction.txn_date.desc(), Transaction.txn_time.desc(), Transaction.id.desc())
+
+    rows = query.order_by(*order_clauses).offset(offset).limit(limit).all()
 
     acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
     cat_map = {
         c.id: {"name": c.name, "color_token": c.color_token}
         for c in db.query(Category).filter(Category.user_id == user.id).all()
     }
+    credit_minor = int(credit_sum or 0)
+    debit_minor = int(debit_sum or 0)
     return {
         "total": total,
         "limit": limit,
         "offset": offset,
+        "summary": {
+            "credit_minor": credit_minor,
+            "debit_minor": debit_minor,
+            "net_minor": credit_minor - debit_minor,
+        },
         "items": [_serialize_txn(r, acct_map, cat_map) for r in rows],
     }
 
@@ -125,6 +190,21 @@ def update_transaction(
         txn.categorized_by = "user"
         txn.confidence = 1.0
         txn.needs_review = False
+        if body.txn_type is None:
+            cat_obj = (
+                db.query(Category)
+                .filter(Category.id == body.category_id, Category.user_id == user.id)
+                .one_or_none()
+            )
+            if cat_obj is not None:
+                if cat_obj.kind == "income" and txn.direction == "credit":
+                    txn.txn_type = "income"
+                elif cat_obj.kind == "expense" and txn.direction == "debit":
+                    txn.txn_type = "expense"
+                elif cat_obj.kind == "investment":
+                    txn.txn_type = "investment_flow"
+                elif cat_obj.kind == "transfer":
+                    txn.txn_type = "transfer"
     if body.txn_type is not None:
         txn.txn_type = body.txn_type
     if body.merchant_clean is not None:
@@ -160,7 +240,7 @@ def export_transactions_csv(
     rows = (
         db.query(Transaction)
         .filter(Transaction.user_id == user.id)
-        .order_by(Transaction.txn_date.desc(), Transaction.id.desc())
+        .order_by(Transaction.txn_date.desc(), Transaction.txn_time.desc(), Transaction.id.desc())
         .all()
     )
     acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}

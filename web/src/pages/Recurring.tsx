@@ -92,9 +92,10 @@ export default function RecurringPage() {
                     <div className="text-right">
                       <div
                         className={`display text-lg font-medium tabular-nums ${
-                          r.direction === "credit" ? "text-signal" : "text-chalk"
+                          r.direction === "credit" ? "text-signal" : "text-crit"
                         }`}
                       >
+                        {r.direction === "credit" ? "+" : "-"}
                         {formatMoney(r.last_amount_minor, currency)}
                       </div>
                       <div className="mono text-[11px] text-t3">
