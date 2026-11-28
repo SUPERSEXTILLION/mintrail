@@ -2,7 +2,7 @@ export const PRESETS = ["7d", "14d", "1M", "3M", "6M", "1Y", "FY", "All"] as con
 export type Preset = (typeof PRESETS)[number];
 export type Range = { preset: Preset } | { from: string; to: string };
 
-const RANGE_STORAGE_KEY = "mintline_overview_range";
+const RANGE_STORAGE_KEY = "mintrail_overview_range";
 let memoryRange: Range | null = null;
 
 export function isoToday(): string {

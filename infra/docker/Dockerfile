@@ -19,10 +19,10 @@ COPY backend/pyproject.toml /app/backend/pyproject.toml
 COPY backend/app /app/backend/app
 COPY backend/alembic.ini /app/backend/alembic.ini
 COPY backend/alembic /app/backend/alembic
-RUN python -m venv /opt/mintline \
- && /opt/mintline/bin/pip install --no-cache-dir -q /app/backend \
- && ln -s /opt/mintline/bin/uvicorn /usr/local/bin/uvicorn \
- && ln -s /opt/mintline/bin/alembic /usr/local/bin/alembic
+RUN python -m venv /opt/mintrail \
+ && /opt/mintrail/bin/pip install --no-cache-dir -q /app/backend \
+ && ln -s /opt/mintrail/bin/uvicorn /usr/local/bin/uvicorn \
+ && ln -s /opt/mintrail/bin/alembic /usr/local/bin/alembic
 
 COPY --from=web-build /src/web/dist /app/web/dist
 COPY infra/litestream.yml /etc/litestream.yml
@@ -36,7 +36,7 @@ ENV PYTHONUNBUFFERED=1 \
     LOCAL_STORAGE_DIR=/data/uploads \
     WEB_DIST_DIR=/app/web/dist
 
-RUN useradd --uid 12021 --no-create-home --shell /usr/sbin/nologin mintline \
+RUN useradd --uid 12021 --no-create-home --shell /usr/sbin/nologin mintrail \
  && mkdir -p /data/uploads \
  && chown -R 12021:12021 /app /data
 
@@ -44,10 +44,10 @@ USER 12021
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD /opt/mintline/bin/python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8080\")}/api/v1/health', timeout=3)" || exit 1
+  CMD /opt/mintrail/bin/python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8080\")}/api/v1/health', timeout=3)" || exit 1
 
 # Build-time smoke check as non-root user
-RUN litestream version && /opt/mintline/bin/python -c "import app.main"
+RUN litestream version && /opt/mintrail/bin/python -c "import app.main"
 
 WORKDIR /app/backend
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

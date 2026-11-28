@@ -1,6 +1,6 @@
 output "service_url" {
-  description = "Cloud Run HTTPS URL for the Mintline landing page and console"
-  value       = google_cloud_run_v2_service.kosh.uri
+  description = "Cloud Run HTTPS URL for the Mintrail landing page and console"
+  value       = google_cloud_run_v2_service.mintrail.uri
 }
 
 output "oauth_redirect_uri" {
@@ -10,7 +10,7 @@ output "oauth_redirect_uri" {
 
 output "artifact_registry_repo" {
   description = "Docker image repository path"
-  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.kosh.repository_id}"
+  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.mintrail.repository_id}"
 }
 
 output "vault_bucket" {

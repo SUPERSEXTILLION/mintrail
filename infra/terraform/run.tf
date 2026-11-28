@@ -19,7 +19,7 @@ locals {
   }
 }
 
-resource "google_cloud_run_v2_service" "kosh" {
+resource "google_cloud_run_v2_service" "mintrail" {
   project             = var.project_id
   location            = var.region
   name                = var.service_name
@@ -48,7 +48,8 @@ resource "google_cloud_run_v2_service" "kosh" {
           cpu    = "1"
           memory = "1Gi"
         }
-        cpu_idle = true
+        # Keep CPU allocated during background statement ingestion even if the SSE browser tab closes
+        cpu_idle = false
       }
 
       startup_probe {
@@ -115,7 +116,7 @@ resource "google_cloud_run_v2_service" "kosh" {
 resource "google_cloud_run_v2_service_iam_member" "public" {
   project  = var.project_id
   location = var.region
-  name     = google_cloud_run_v2_service.kosh.name
+  name     = google_cloud_run_v2_service.mintrail.name
   role     = "roles/run.invoker"
   member   = "allUsers"
 }
@@ -131,8 +132,8 @@ resource "google_cloud_run_domain_mapping" "landing" {
   }
 
   spec {
-    route_name = google_cloud_run_v2_service.kosh.name
+    route_name = google_cloud_run_v2_service.mintrail.name
   }
 
-  depends_on = [google_cloud_run_v2_service.kosh]
+  depends_on = [google_cloud_run_v2_service.mintrail]
 }

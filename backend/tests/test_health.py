@@ -18,4 +18,4 @@ def test_health_endpoint_reports_ok_and_auth_mode(tmp_path):
     body = resp.json()
     assert body["status"] == "ok"
     assert body["auth_mode"] == "local"
-    assert body["app_name"] == "Mintline"
+    assert body["app_name"] == "Mintrail"

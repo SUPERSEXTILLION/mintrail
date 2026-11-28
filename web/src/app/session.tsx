@@ -44,7 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to reach Mintline backend");
+      setError(err instanceof Error ? err.message : "Unable to reach Mintrail backend");
       setMe(null);
     } finally {
       setLoading(false);

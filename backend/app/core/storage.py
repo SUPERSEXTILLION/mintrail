@@ -4,7 +4,7 @@ from typing import Protocol
 
 from app.core.config import Settings
 
-logger = logging.getLogger("mintline.storage")
+logger = logging.getLogger("mintrail.storage")
 
 
 class FileStorage(Protocol):

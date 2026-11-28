@@ -20,7 +20,7 @@ export function isFixtureMode(): boolean {
 }
 
 export const FIXTURE_AUTH_CONFIG: AuthConfig = {
-  app_name: "Mintline",
+  app_name: "Mintrail",
   auth_mode: "google_oauth",
   show_public_landing: true,
   needs_setup: false,
@@ -194,10 +194,36 @@ export const FIXTURE_SETTINGS: UserSettingsData = {
   auto_purge_files: false,
   cash_withdrawal_as_expense: false,
   models: {
-    fast: "gemini-4-hydrogen",
-    vision: "gemini-4-argon",
-    reconciler: "gemini-4-carbon",
-    advisor: "gemini-4-neon",
+    fast: "vertex_ai:gemini-4-hydrogen",
+    vision: "vertex_ai:gemini-4-argon",
+    reconciler: "vertex_ai:gemini-4-carbon",
+    advisor: "vertex_ai:gemini-4-neon",
+  },
+  llm_provider: "auto",
+  active_provider: "vertex_ai",
+  ai_configured: true,
+  llm_base_url: "",
+  providers: {
+    vertex_ai: true,
+    google_genai: false,
+    openai: false,
+    anthropic: false,
+    ollama: true,
+    openai_compatible: false,
+  },
+  provider_presets: {
+    vertex_ai: {
+      fast: "vertex_ai:gemini-4-hydrogen",
+      vision: "vertex_ai:gemini-4-argon",
+      reconciler: "vertex_ai:gemini-4-carbon",
+      advisor: "vertex_ai:gemini-4-neon",
+    },
+    ollama: {
+      fast: "ollama:qwen3:8b",
+      vision: "ollama:qwen2.5vl:7b",
+      reconciler: "ollama:qwen3:8b",
+      advisor: "ollama:qwen3:8b",
+    },
   },
   vertex_configured: true,
   gcp_project_id: "demo-gcp-project",

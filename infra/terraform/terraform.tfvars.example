@@ -1,9 +1,9 @@
 project_id          = "your-gcp-project-id"
 region              = "asia-south1"
-service_name        = "mintline-finance"
-app_name            = "Mintline"
-image               = "asia-south1-docker.pkg.dev/your-gcp-project-id/mintline-finance/mintline:latest"
-public_base_url     = "https://mintline-finance-xxxxxxxxxx-el.a.run.app"
+service_name        = "mintrail-finance"
+app_name            = "Mintrail"
+image               = "asia-south1-docker.pkg.dev/your-gcp-project-id/mintrail-finance/mintrail:latest"
+public_base_url     = "https://mintrail-finance-xxxxxxxxxx-el.a.run.app"
 allowed_emails      = "you@example.com"
 show_public_landing = true
 custom_domain       = ""

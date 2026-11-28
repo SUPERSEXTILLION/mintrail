@@ -23,8 +23,8 @@ from app.services.audit import record_audit, try_record_denial
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
-_OAUTH_STATE_COOKIE = "kosh_oauth_state"
-_OAUTH_VERIFIER_COOKIE = "kosh_oauth_verifier"
+_OAUTH_STATE_COOKIE = "mintrail_oauth_state"
+_OAUTH_VERIFIER_COOKIE = "mintrail_oauth_verifier"
 
 
 class LocalSetupRequest(BaseModel):

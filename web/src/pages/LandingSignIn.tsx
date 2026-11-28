@@ -6,7 +6,7 @@ import {
   Button,
   Eyebrow,
   Field,
-  MintlineLogoMark,
+  MintrailLogoMark,
   TerminalCard,
   TextInput,
 } from "../components/kit";
@@ -105,9 +105,9 @@ export default function LandingSignIn() {
       <header className="relative z-10 border-b border-divider bg-raise/75 backdrop-blur-[10px]">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <MintlineLogoMark className="size-7" />
+            <MintrailLogoMark className="size-7" />
             <span className="display text-xl font-medium text-t1">
-              {authConfig?.app_name || "Mintline"}
+              {authConfig?.app_name || "Mintrail"}
             </span>
           </div>
           <div className="flex items-center gap-2.5">
@@ -135,7 +135,7 @@ export default function LandingSignIn() {
                   <span className="text-t1">verified on one private terminal.</span>
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-moss-80">
-                  Drop monthly or full-year PDF, Excel, or CSV bank statements. Mintline runs a
+                  Drop monthly or full-year PDF, Excel, or CSV bank statements. Mintrail runs a
                   balance-verified AI pipeline with automatic self-transfer and payment-app
                   reconciliation across your banks, FDs, RDs, Gold, Chits, and EPF.
                 </p>
@@ -207,8 +207,8 @@ export default function LandingSignIn() {
                   {isLocal
                     ? needsSetup
                       ? "Initialize your vault"
-                      : "Unlock Mintline terminal"
-                    : "Sign in to Mintline"}
+                      : "Unlock Mintrail terminal"
+                    : "Sign in to Mintrail"}
                 </h2>
                 <p className="mt-1 text-xs text-t2">
                   {isLocal

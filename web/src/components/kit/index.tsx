@@ -15,8 +15,8 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 export const RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-abyss";
 
-/** Geometric Mintline monogram mark styled purely via CSS custom properties (zero hex literals). */
-export function MintlineLogoMark({ className = "size-7" }: { className?: string }) {
+/** Geometric Mintrail monogram mark styled purely via CSS custom properties (zero hex literals). */
+export function MintrailLogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"

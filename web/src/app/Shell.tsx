@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { cx, MintlineLogoMark, Popover, RING } from "../components/kit";
+import { cx, MintrailLogoMark, Popover, RING } from "../components/kit";
 import { isLight, toggleTheme } from "../lib/theme";
 import { useSession } from "./session";
 
@@ -42,14 +42,14 @@ export default function Shell() {
       {/* Modal Carbon Veil + Sandclock 3px Signal Mint active-underline top navigation bar */}
       <header className="sticky top-0 z-30 h-16 w-full border-b border-divider bg-raise/90 shadow-[var(--shadow-nav)] backdrop-blur-[10px]">
         <div className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Left: Mintline monogram mark + wordmark */}
+          {/* Left: Mintrail monogram mark + wordmark */}
           <Link
             to={`/${suffix}`}
             className={cx("flex shrink-0 items-center gap-2.5 rounded-input py-1", RING)}
           >
-            <MintlineLogoMark className="size-7 shrink-0" />
+            <MintrailLogoMark className="size-7 shrink-0" />
             <div className="flex items-baseline gap-2">
-              <span className="display text-xl font-medium tracking-[-0.02em] text-t1">Mintline</span>
+              <span className="display text-xl font-medium tracking-[-0.02em] text-t1">Mintrail</span>
             </div>
           </Link>
 
@@ -164,8 +164,8 @@ export default function Shell() {
           <div className="relative ml-auto flex h-full w-72 max-w-[85vw] flex-col border-l border-circuit bg-ground p-5">
             <div className="mb-6 flex items-center justify-between border-b border-divider pb-4">
               <div className="flex items-center gap-2.5">
-                <MintlineLogoMark className="size-6" />
-                <span className="display text-lg font-medium text-t1">Mintline</span>
+                <MintrailLogoMark className="size-6" />
+                <span className="display text-lg font-medium text-t1">Mintrail</span>
               </div>
               <button
                 type="button"
@@ -235,10 +235,10 @@ export default function Shell() {
       <footer className="mt-12 border-t border-divider bg-void/60 py-5">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-4 text-[11px] tracking-[0.04em] text-deep-fern sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <MintlineLogoMark className="size-4" />
-            <span className="display text-xs font-medium text-t2">Mintline</span>
+            <MintrailLogoMark className="size-4" />
+            <span className="display text-xs font-medium text-t2">Mintrail</span>
           </div>
-          <span className="mono text-[11px] text-deep-fern">© {new Date().getFullYear()} Mintline</span>
+          <span className="mono text-[11px] text-deep-fern">© {new Date().getFullYear()} Mintrail</span>
         </div>
       </footer>
     </div>

@@ -12,7 +12,7 @@ from app.core.config import Settings
 from app.models.tables import User
 from app.services.analytics import get_overview_analytics, resolve_date_range
 
-logger = logging.getLogger("mintline.overview")
+logger = logging.getLogger("mintrail.overview")
 
 router = APIRouter(prefix="/api/v1", tags=["overview"])
 

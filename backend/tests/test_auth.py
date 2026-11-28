@@ -93,7 +93,7 @@ def test_google_oauth_allowlist_blocks_unauthorized_email(tmp_path, monkeypatch)
         start = client.get("/api/v1/auth/google/start", follow_redirects=False)
         assert start.status_code == 302
         assert "accounts.google.com" in start.headers["location"]
-        state = start.cookies["kosh_oauth_state"]
+        state = start.cookies["mintrail_oauth_state"]
 
         # Unauthorized email -> 403 and no user created
         denied = client.get(
@@ -110,7 +110,7 @@ def test_google_oauth_allowlist_blocks_unauthorized_email(tmp_path, monkeypatch)
 
         # Start again for allowed email
         start2 = client.get("/api/v1/auth/google/start", follow_redirects=False)
-        state2 = start2.cookies["kosh_oauth_state"]
+        state2 = start2.cookies["mintrail_oauth_state"]
         ok = client.get(
             f"/api/v1/auth/google/callback?code=good-code&state={state2}",
             follow_redirects=False,

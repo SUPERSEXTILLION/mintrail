@@ -9,12 +9,12 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.agents.models import GeminiClient, TokenLedger, resolve_model_tiers
+from app.agents.models import LLMGateway, TokenLedger, resolve_model_tiers
 from app.agents.schemas import ExtractedTransactionItem, StatementChunkOutput
 from app.core.config import Settings
 from app.core.dedup import build_dedup_key, normalize_utr
 from app.core.documents import PdfChunk, chunk_pdf_pages, detect_file_format, load_tabular_rows
-from app.core.money import parse_to_minor
+from app.core.money import format_minor, parse_to_minor
 from app.core.pii import redact_pii_text
 from app.core.storage import build_storage
 from app.core.verifier import ExtractedRow, verify_statement_balance
@@ -24,7 +24,7 @@ from app.services.categories import ensure_default_categories
 from app.services.reconciler import run_reconciliation
 from app.services.rules import apply_rules_for_transactions
 
-logger = logging.getLogger("kosh.ingestion")
+logger = logging.getLogger("mintrail.ingestion")
 
 _MAX_SELF_HEAL_RETRIES = 2
 _REVIEW_CONFIDENCE_THRESHOLD = 0.75
@@ -130,11 +130,19 @@ def _emit(deps: IngestionDependencies, import_id: int, stage: str, progress: int
         )
 
 
-def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger):
-    gemini = deps.gemini or GeminiClient(
-        project_id=deps.settings.gcp_project_id,
-        location=deps.settings.vertex_location,
-    )
+def build_ingestion_graph(
+    deps: IngestionDependencies,
+    token_ledger: TokenLedger,
+    *,
+    model_overrides: dict | None = None,
+):
+    gateway = deps.gemini or LLMGateway(deps.settings, overrides=model_overrides)
+    ai_injected = deps.gemini is not None
+
+    def _ai_ready_for(model_id: str) -> bool:
+        if ai_injected:
+            return True
+        return hasattr(gateway, "can_run_model") and gateway.can_run_model(model_id)
 
     async def node_intake(state: IngestionState) -> IngestionState:
         _emit(deps, state["import_id"], "intake", 10, "Decrypting and scrubbing PII")
@@ -165,7 +173,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
                     last_exc: Exception | None = None
                     for attempt in range(3):
                         try:
-                            out, usage = await gemini.extract_pdf_chunk(
+                            out, usage = await gateway.extract_pdf_chunk(
                                 chunk_index=chunk.chunk_index,
                                 page_pngs=chunk.page_pngs,
                                 model_id=vision_model,
@@ -196,6 +204,28 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
                 max_rows=deps.settings.max_tabular_rows,
             )
             col_map = _heuristic_map_columns(headers)
+            has_amt_col = any(
+                col_map[k] is not None for k in ("debit_col", "credit_col", "amount_col")
+            )
+            if (col_map["date_col"] is None or not has_amt_col) and _ai_ready_for(models["fast"]):
+                try:
+                    mapped, usage = await gateway.map_spreadsheet_columns(
+                        headers=headers,
+                        sample_rows=rows[:5],
+                        model_id=models["fast"],
+                    )
+                    token_ledger.record(models["fast"], usage)
+                    col_map = {
+                        "date_col": mapped.date_col,
+                        "narration_col": mapped.narration_col,
+                        "debit_col": mapped.debit_col,
+                        "credit_col": mapped.credit_col,
+                        "amount_col": mapped.amount_col,
+                        "balance_col": mapped.balance_col,
+                        "ref_col": mapped.ref_col,
+                    }
+                except Exception as exc:
+                    logger.warning("AI spreadsheet column mapping fallback failed: %s", exc)
             extracted_rows: list[ExtractedTransactionItem] = []
 
             def _cell(row_vals: list[str], idx: int | None) -> str:
@@ -225,7 +255,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
                 elif amt_raw and _safe_minor(amt_raw):
                     minor_val = _safe_minor(amt_raw) or 0
                     direction = "debit" if minor_val < 0 else "credit"
-                    chosen_amt = str(abs(minor_val) / 100)
+                    chosen_amt = format_minor(abs(minor_val))
                 else:
                     continue
 
@@ -249,15 +279,23 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
                 rows=extracted_rows,
             )
         else:
-            # TXT statement -> send scrubbed text chunks to Gemini 4 Vision/Reconciler tier
+            # TXT statement -> send scrubbed plain text via LLMGateway text extraction
             scrubbed = redact_pii_text(state["file_bytes"].decode("utf-8", errors="replace"))
-            out, usage = await gemini.extract_pdf_chunk(
-                chunk_index=0,
-                page_pngs=[scrubbed.encode("utf-8")],
-                model_id=models["vision"],
-                source_role=state["source_role"],
-            )
-            token_ledger.record(models["vision"], usage)
+            if hasattr(gateway, "extract_text_statement"):
+                out, usage = await gateway.extract_text_statement(
+                    text_content=scrubbed,
+                    model_id=models["fast"],
+                    source_role=state["source_role"],
+                )
+                token_ledger.record(models["fast"], usage)
+            else:
+                out, usage = await gateway.extract_pdf_chunk(
+                    chunk_index=0,
+                    page_pngs=[scrubbed.encode("utf-8")],
+                    model_id=models["vision"],
+                    source_role=state["source_role"],
+                )
+                token_ledger.record(models["vision"], usage)
             chunk_outputs[0] = out
 
         return {"chunk_outputs": chunk_outputs}
@@ -358,7 +396,7 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
             chunk = chunks_by_idx.get(c_idx)
             if not chunk:
                 continue
-            out, usage = await gemini.extract_pdf_chunk(
+            out, usage = await gateway.extract_pdf_chunk(
                 chunk_index=chunk.chunk_index,
                 page_pngs=chunk.page_pngs,
                 model_id=advisor_model,
@@ -495,43 +533,53 @@ def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger
             # 1. Local merchant rules first (0 tokens!)
             apply_rules_for_transactions(db, user_id=state["user_id"], transactions=txns)
 
-            # 2. Remaining unmatched -> batch to Gemini 4 Hydrogen
+            # 2. Remaining unmatched -> batch to configured AI provider (or stay in offline HIL mode)
             unmatched = [t for t in txns if t.categorized_by != "rule"]
-            batch_size = 40
-            for start in range(0, len(unmatched), batch_size):
-                batch = unmatched[start : start + batch_size]
-                payload = [
-                    {
-                        "index": idx,
-                        "merchant_clean": t.merchant_clean,
-                        "upi_remark": t.upi_remark,
-                        "enrichment_title": t.enrichment_title or "",
-                        "direction": t.direction,
-                        "amount_minor": t.amount_minor,
-                    }
-                    for idx, t in enumerate(batch)
-                ]
-                out, usage = await gemini.categorize_batch(
-                    items=payload,
-                    categories=cat_names,
-                    model_id=fast_model,
+            warnings = list(state.get("warnings") or [])
+            if unmatched and _ai_ready_for(fast_model):
+                batch_size = 40
+                for start in range(0, len(unmatched), batch_size):
+                    batch = unmatched[start : start + batch_size]
+                    payload = [
+                        {
+                            "index": idx,
+                            "merchant_clean": t.merchant_clean,
+                            "upi_remark": t.upi_remark,
+                            "enrichment_title": t.enrichment_title or "",
+                            "direction": t.direction,
+                            "amount_minor": t.amount_minor,
+                        }
+                        for idx, t in enumerate(batch)
+                    ]
+                    out, usage = await gateway.categorize_batch(
+                        items=payload,
+                        categories=cat_names,
+                        model_id=fast_model,
+                    )
+                    token_ledger.record(fast_model, usage)
+                    for assign in out.assignments:
+                        if 0 <= assign.index < len(batch):
+                            txn = batch[assign.index]
+                            cat: Category | None = cat_by_lower.get(assign.category_name.strip().lower())
+                            if cat is not None:
+                                txn.category_id = cat.id
+                            txn.txn_type = assign.txn_type
+                            txn.categorized_by = "ai"
+                            txn.confidence = assign.confidence
+                            txn.needs_review = assign.confidence < _REVIEW_CONFIDENCE_THRESHOLD
+            elif unmatched:
+                for txn in unmatched:
+                    txn.categorized_by = "offline"
+                    txn.needs_review = True
+                warnings.append(
+                    "Offline mode active (no AI provider configured): "
+                    "unmatched transactions queued for manual review."
                 )
-                token_ledger.record(fast_model, usage)
-                for assign in out.assignments:
-                    if 0 <= assign.index < len(batch):
-                        txn = batch[assign.index]
-                        cat: Category | None = cat_by_lower.get(assign.category_name.strip().lower())
-                        if cat is not None:
-                            txn.category_id = cat.id
-                        txn.txn_type = assign.txn_type
-                        txn.categorized_by = "ai"
-                        txn.confidence = assign.confidence
-                        txn.needs_review = assign.confidence < _REVIEW_CONFIDENCE_THRESHOLD
 
             flagged = sum(1 for t in txns if t.needs_review)
             db.commit()
 
-        return {"rows_flagged_review": flagged}
+        return {"rows_flagged_review": flagged, "warnings": warnings}
 
     async def node_reconcile(state: IngestionState) -> IngestionState:
         _emit(
@@ -641,7 +689,8 @@ async def run_statement_ingestion(
 
     with deps.session_factory() as db:
         user = db.get(User, user_id)
-        models = resolve_model_tiers(deps.settings, user.model_overrides_json if user else None)
+        user_overrides = dict(user.model_overrides_json or {}) if user else None
+        models = resolve_model_tiers(deps.settings, user_overrides)
         if existing_import_id is None:
             imp = StatementImport(
                 user_id=user_id,
@@ -667,7 +716,7 @@ async def run_statement_ingestion(
         db.commit()
 
     ledger = TokenLedger()
-    compiled = build_ingestion_graph(deps, ledger)
+    compiled = build_ingestion_graph(deps, ledger, model_overrides=user_overrides)
     try:
         await compiled.ainvoke(
             {

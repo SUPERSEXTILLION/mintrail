@@ -87,11 +87,11 @@ export default function CashFlowChart({
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
-            <linearGradient id="mintlineInflow" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="mintrailInflow" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--color-signal)" stopOpacity={0.28} />
               <stop offset="95%" stopColor="var(--color-signal)" stopOpacity={0} />
             </linearGradient>
-            <linearGradient id="mintlineOutflow" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="mintrailOutflow" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--color-crit)" stopOpacity={0.22} />
               <stop offset="95%" stopColor="var(--color-crit)" stopOpacity={0} />
             </linearGradient>
@@ -119,14 +119,14 @@ export default function CashFlowChart({
             dataKey="inflow_minor"
             stroke="var(--color-signal)"
             strokeWidth={2}
-            fill="url(#mintlineInflow)"
+            fill="url(#mintrailInflow)"
           />
           <Area
             type="monotone"
             dataKey="outflow_minor"
             stroke="var(--color-crit)"
             strokeWidth={1.75}
-            fill="url(#mintlineOutflow)"
+            fill="url(#mintrailOutflow)"
           />
           <Area
             type="monotone"

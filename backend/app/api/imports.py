@@ -20,7 +20,7 @@ from app.models.tables import Account, Category, MerchantRule, StatementImport, 
 from app.services.audit import record_audit
 from app.services.rules import apply_single_rule_retroactively
 
-logger = logging.getLogger("mintline.imports")
+logger = logging.getLogger("mintrail.imports")
 
 router = APIRouter(prefix="/api/v1", tags=["imports"])
 

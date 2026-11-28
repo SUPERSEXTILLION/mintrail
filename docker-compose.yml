@@ -1,12 +1,12 @@
 services:
-  mintline:
+  mintrail:
     build:
       context: .
       dockerfile: infra/docker/Dockerfile
     ports:
       - "8000:8080"
     environment:
-      APP_NAME: ${APP_NAME:-Mintline}
+      APP_NAME: ${APP_NAME:-Mintrail}
       AUTH_MODE: ${AUTH_MODE:-local}
       SHOW_PUBLIC_LANDING: ${SHOW_PUBLIC_LANDING:-true}
       SESSION_SECRET: ${SESSION_SECRET:-change-me-to-a-long-random-secret}
@@ -17,6 +17,13 @@ services:
       GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
       VERTEX_LOCATION: ${VERTEX_LOCATION:-global}
       GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-/adc/application_default_credentials.json}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-gemini-4-hydrogen}
       GEMINI_MODEL_VISION: ${GEMINI_MODEL_VISION:-gemini-4-argon}
       GEMINI_MODEL_RECONCILER: ${GEMINI_MODEL_RECONCILER:-gemini-4-carbon}

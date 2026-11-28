@@ -232,6 +232,16 @@ export type RecurringItem = {
   status: string;
 };
 
+export type LlmProviderId =
+  | "auto"
+  | "vertex_ai"
+  | "google_genai"
+  | "openai"
+  | "anthropic"
+  | "ollama"
+  | "openai_compatible"
+  | "none";
+
 export type UserSettingsData = {
   default_currency: string;
   fy_start_month: number;
@@ -243,6 +253,15 @@ export type UserSettingsData = {
     reconciler: string;
     advisor: string;
   };
+  llm_provider: LlmProviderId;
+  active_provider: LlmProviderId;
+  ai_configured: boolean;
+  llm_base_url: string;
+  providers: Record<string, boolean>;
+  provider_presets: Record<
+    string,
+    { fast: string; vision: string; reconciler: string; advisor: string }
+  >;
   vertex_configured: boolean;
   gcp_project_id: string;
   vertex_location: string;

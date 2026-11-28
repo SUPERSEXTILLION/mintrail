@@ -1,4 +1,4 @@
-const STORAGE_KEY = "kosh_theme";
+const STORAGE_KEY = "mintrail_theme";
 
 export function isLight(): boolean {
   if (typeof document === "undefined") return false;

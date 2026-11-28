@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import threading
 import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator, Callable
@@ -11,7 +12,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from app.agents.models import GeminiClient, estimate_cost_usd, resolve_model_tiers
+from app.agents.models import LLMGateway, estimate_cost_usd, resolve_model_tiers
 from app.core.config import Settings
 from app.core.money import format_inr
 from app.models.tables import Account, Category, RecurringSeries, Transaction, User
@@ -23,7 +24,7 @@ from app.services.analytics import (
     resolve_date_range,
 )
 
-logger = logging.getLogger("mintline.advisor")
+logger = logging.getLogger("mintrail.advisor")
 
 
 def _parse_optional_date(raw: str | None) -> date | None:
@@ -44,6 +45,7 @@ def build_advisor_tools(
     engine: Engine,
     user_id: int,
     fy_start_month: int,
+    cash_withdrawal_as_expense: bool = False,
     tools_used: list[str],
     ui_blocks: list[dict[str, Any]] | None = None,
     emit: Callable[[dict[str, Any]], None] | None = None,
@@ -143,6 +145,7 @@ def build_advisor_tools(
                 end_date=e_d,
                 account_id=account_id if account_id > 0 else None,
                 label=lbl,
+                cash_withdrawal_as_expense=cash_withdrawal_as_expense,
             )
             k = ov["kpis"]
             cats_out = ov["categories"][:8]
@@ -468,9 +471,20 @@ def build_advisor_tools(
 
 
 def _build_initial_context(
-    *, db: Session, user_id: int, start_date: date, end_date: date
+    *,
+    db: Session,
+    user_id: int,
+    start_date: date,
+    end_date: date,
+    cash_withdrawal_as_expense: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    overview = get_overview_analytics(db, user_id=user_id, start_date=start_date, end_date=end_date)
+    overview = get_overview_analytics(
+        db,
+        user_id=user_id,
+        start_date=start_date,
+        end_date=end_date,
+        cash_withdrawal_as_expense=cash_withdrawal_as_expense,
+    )
     kpis = overview["kpis"]
     min_d, max_d, total_all_txns = (
         db.query(
@@ -517,21 +531,29 @@ async def answer_financial_question(
     start_date: date,
     end_date: date,
     history: list[dict[str, str]] | None = None,
-    gemini: GeminiClient | None = None,
+    gemini: Any | None = None,
 ) -> dict:
     overview, context = _build_initial_context(
-        db=db, user_id=user.id, start_date=start_date, end_date=end_date
+        db=db,
+        user_id=user.id,
+        start_date=start_date,
+        end_date=end_date,
+        cash_withdrawal_as_expense=user.cash_withdrawal_as_expense,
     )
     models = resolve_model_tiers(settings, user.model_overrides_json)
     chat_model = models["fast"]
-    if not settings.gcp_project_id and gemini is None:
+    gateway = gemini or LLMGateway(settings, overrides=user.model_overrides_json)
+    ai_ready = gemini is not None or gateway.can_run_model(chat_model)
+
+    if not ai_ready:
         top_cat = overview["categories"][0]["name"] if overview["categories"] else "N/A"
         answer = (
             f"For {start_date.isoformat()} to {end_date.isoformat()}: "
             f"Inflow was {context['inflow']}, true spend was {context['true_spend']} "
             f"(top category: {top_cat}), investments added were {context['investments_added']}, "
             f"and net worth stands at {context['net_worth']}. "
-            "Configure GCP_PROJECT_ID to enable full AI financial analysis."
+            "Configure any AI provider (Vertex AI, Gemini API, OpenAI, Anthropic, Ollama, or "
+            "OpenAI-compatible gateway) in Settings to enable full tool-driven financial analysis."
         )
         return {
             "answer": answer,
@@ -549,15 +571,12 @@ async def answer_financial_question(
         engine=engine,
         user_id=user.id,
         fy_start_month=user.fy_start_month,
+        cash_withdrawal_as_expense=user.cash_withdrawal_as_expense,
         tools_used=tools_used,
         ui_blocks=ui_blocks,
     )
 
-    client = gemini or GeminiClient(
-        project_id=settings.gcp_project_id,
-        location=settings.vertex_location,
-    )
-    answer, usage = await client.generate_advisor_answer(
+    answer, usage = await gateway.generate_advisor_answer(
         question=question,
         context_summary=context,
         model_id=chat_model,
@@ -583,9 +602,9 @@ async def stream_advisor_agui(
     start_date: date,
     end_date: date,
     history: list[dict[str, str]] | None = None,
-    gemini: GeminiClient | None = None,
+    gemini: Any | None = None,
 ) -> AsyncIterator[str]:
-    """Stream AG-UI 1.0 SSE events (RUN_STARTED, TOOL_CALL_*, CUSTOM UI blocks, TEXT_MESSAGE_*)."""
+    """Stream AG-UI 1.0 SSE events with live tool calls, generative UI blocks, and real token streaming."""
     thread_id = f"thread_{user.id}"
     run_id = f"run_{uuid.uuid4().hex[:10]}"
     msg_id = f"msg_{uuid.uuid4().hex[:10]}"
@@ -593,19 +612,26 @@ async def stream_advisor_agui(
     yield _agui_sse({"type": "RUN_STARTED", "threadId": thread_id, "runId": run_id})
 
     overview, context = _build_initial_context(
-        db=db, user_id=user.id, start_date=start_date, end_date=end_date
+        db=db,
+        user_id=user.id,
+        start_date=start_date,
+        end_date=end_date,
+        cash_withdrawal_as_expense=user.cash_withdrawal_as_expense,
     )
     models = resolve_model_tiers(settings, user.model_overrides_json)
     chat_model = models["fast"]
+    gateway = gemini or LLMGateway(settings, overrides=user.model_overrides_json)
+    ai_ready = gemini is not None or gateway.can_run_model(chat_model)
 
-    if not settings.gcp_project_id and gemini is None:
+    if not ai_ready:
         top_cat = overview["categories"][0]["name"] if overview["categories"] else "N/A"
         answer = (
             f"For **{start_date.isoformat()}** to **{end_date.isoformat()}**:\n\n"
             f"- **Inflow:** {context['inflow']}\n"
             f"- **True Spend:** {context['true_spend']} (Top category: {top_cat})\n"
             f"- **Net Worth:** {context['net_worth']}\n\n"
-            "Configure `GCP_PROJECT_ID` to enable live AI tool queries."
+            "Configure an AI provider (Vertex AI, Gemini API, OpenAI, Anthropic, Ollama, or "
+            "an OpenAI-compatible gateway) in Settings to enable live AI tool queries."
         )
         yield _agui_sse({"type": "TEXT_MESSAGE_START", "messageId": msg_id, "role": "assistant"})
         yield _agui_sse({"type": "TEXT_MESSAGE_CONTENT", "messageId": msg_id, "delta": answer})
@@ -616,48 +642,63 @@ async def stream_advisor_agui(
     engine = db.get_bind()
     assert isinstance(engine, Engine)
     loop = asyncio.get_running_loop()
+    loop_thread_id = threading.get_ident()
     queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
     tools_used: list[str] = []
     ui_blocks: list[dict[str, Any]] = []
+    text_started = False
 
     def _emit_threadsafe(ev: dict[str, Any]) -> None:
-        loop.call_soon_threadsafe(queue.put_nowait, ev)
+        if threading.get_ident() == loop_thread_id:
+            queue.put_nowait(ev)
+        else:
+            loop.call_soon_threadsafe(queue.put_nowait, ev)
+
+    def _on_token(delta: str) -> None:
+        nonlocal text_started
+        if not text_started:
+            text_started = True
+            _emit_threadsafe({"type": "TEXT_MESSAGE_START", "messageId": msg_id, "role": "assistant"})
+        _emit_threadsafe({"type": "TEXT_MESSAGE_CONTENT", "messageId": msg_id, "delta": delta})
 
     tools = build_advisor_tools(
         engine=engine,
         user_id=user.id,
         fy_start_month=user.fy_start_month,
+        cash_withdrawal_as_expense=user.cash_withdrawal_as_expense,
         tools_used=tools_used,
         ui_blocks=ui_blocks,
         emit=_emit_threadsafe,
     )
-    client = gemini or GeminiClient(
-        project_id=settings.gcp_project_id,
-        location=settings.vertex_location,
-    )
 
     async def _worker() -> None:
+        nonlocal text_started
         try:
-            answer, _usage = await client.generate_advisor_answer(
-                question=question,
-                context_summary=context,
-                model_id=chat_model,
-                tools=tools,
-                history=history,
-            )
-            queue.put_nowait({"type": "TEXT_MESSAGE_START", "messageId": msg_id, "role": "assistant"})
-            # Stream readable chunks for progressive terminal rendering
-            chunk_size = 96
-            for idx in range(0, len(answer), chunk_size):
-                queue.put_nowait(
-                    {
-                        "type": "TEXT_MESSAGE_CONTENT",
-                        "messageId": msg_id,
-                        "delta": answer[idx : idx + chunk_size],
-                    }
+            if hasattr(gateway, "stream_advisor_answer"):
+                answer, _usage = await gateway.stream_advisor_answer(
+                    question=question,
+                    context_summary=context,
+                    model_id=chat_model,
+                    tools=tools,
+                    history=history,
+                    on_token=_on_token,
                 )
-                await asyncio.sleep(0.01)
-            queue.put_nowait({"type": "TEXT_MESSAGE_END", "messageId": msg_id})
+                if not text_started and answer:
+                    _on_token(answer)
+            else:
+                answer, _usage = await gateway.generate_advisor_answer(
+                    question=question,
+                    context_summary=context,
+                    model_id=chat_model,
+                    tools=tools,
+                    history=history,
+                )
+                _on_token(answer)
+
+            # Yield once so any cross-thread call_soon_threadsafe emissions flush before terminal frames
+            await asyncio.sleep(0)
+            if text_started:
+                queue.put_nowait({"type": "TEXT_MESSAGE_END", "messageId": msg_id})
             queue.put_nowait({"type": "RUN_FINISHED", "threadId": thread_id, "runId": run_id})
         except Exception as exc:
             logger.exception("AG-UI advisor stream failed")

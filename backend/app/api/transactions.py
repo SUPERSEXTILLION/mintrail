@@ -1,10 +1,12 @@
 import csv
 import io
+import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
@@ -15,6 +17,20 @@ from app.models.tables import Account, Category, RecurringSeries, Transaction, U
 from app.services.audit import record_audit
 
 router = APIRouter(prefix="/api/v1", tags=["transactions"])
+
+
+class TransactionCreate(BaseModel):
+    account_id: int
+    txn_date: date
+    direction: Literal["debit", "credit"] = "debit"
+    amount_minor: int = Field(gt=0)
+    txn_type: (
+        Literal["expense", "income", "transfer", "investment_flow", "refund", "cash_withdrawal"] | None
+    ) = None
+    merchant_clean: str = Field(min_length=1, max_length=160)
+    category_id: int | None = None
+    payment_channel: str = Field(default="manual", max_length=24)
+    notes: str = Field(default="", max_length=1000)
 
 
 class TransactionPatch(BaseModel):
@@ -176,6 +192,97 @@ def list_transactions(
     }
 
 
+@router.post("/transactions", status_code=201)
+def create_transaction(
+    body: TransactionCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    acct = (
+        db.query(Account)
+        .filter(Account.id == body.account_id, Account.user_id == user.id)
+        .one_or_none()
+    )
+    if acct is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    cat_obj: Category | None = None
+    if body.category_id is not None:
+        cat_obj = (
+            db.query(Category)
+            .filter(Category.id == body.category_id, Category.user_id == user.id)
+            .one_or_none()
+        )
+        if cat_obj is None:
+            raise HTTPException(status_code=404, detail="Category not found")
+
+    txn_type = body.txn_type
+    if txn_type is None:
+        if cat_obj is not None and cat_obj.kind == "investment":
+            txn_type = "investment_flow"
+        elif cat_obj is not None and cat_obj.kind == "transfer":
+            txn_type = "transfer"
+        else:
+            txn_type = "income" if body.direction == "credit" else "expense"
+
+    txn = Transaction(
+        user_id=user.id,
+        account_id=acct.id,
+        dedup_key=f"manual:{uuid.uuid4().hex}",
+        txn_date=body.txn_date,
+        direction=body.direction,
+        amount_minor=body.amount_minor,
+        txn_type=txn_type,
+        raw_narration=body.merchant_clean.strip(),
+        merchant_clean=body.merchant_clean.strip(),
+        payment_channel=body.payment_channel.strip() or "manual",
+        category_id=cat_obj.id if cat_obj else None,
+        categorized_by="user",
+        confidence=1.0,
+        needs_review=False,
+        notes=body.notes.strip(),
+    )
+    db.add(txn)
+    db.flush()
+    record_audit(
+        db,
+        user_id=user.id,
+        action="transaction.create",
+        resource_type="transaction",
+        resource_id=str(txn.id),
+        meta={"account_id": acct.id, "amount_minor": txn.amount_minor},
+    )
+    db.commit()
+
+    acct_map = {a.id: a.name for a in db.query(Account).filter(Account.user_id == user.id).all()}
+    cat_map = {
+        c.id: {"name": c.name, "color_token": c.color_token}
+        for c in db.query(Category).filter(Category.user_id == user.id).all()
+    }
+    return _serialize_txn(txn, acct_map, cat_map)
+
+
+@router.delete("/transactions/{txn_id}")
+def delete_transaction(
+    txn_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    txn = db.query(Transaction).filter(Transaction.id == txn_id, Transaction.user_id == user.id).one_or_none()
+    if txn is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    db.delete(txn)
+    record_audit(
+        db,
+        user_id=user.id,
+        action="transaction.delete",
+        resource_type="transaction",
+        resource_id=str(txn_id),
+    )
+    db.commit()
+    return {"ok": True}
+
+
 @router.patch("/transactions/{txn_id}")
 def update_transaction(
     txn_id: int,
@@ -293,7 +400,7 @@ def export_transactions_csv(
     return StreamingResponse(
         _csv_stream(),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="mintline-transactions.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="mintrail-transactions.csv"'},
     )
 
 

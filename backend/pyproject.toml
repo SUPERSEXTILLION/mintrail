@@ -1,5 +1,5 @@
 [project]
-name = "mintline-backend"
+name = "mintrail-backend"
 version = "0.1.0"
 description = "Open-source multi-agent personal finance and net-worth engine"
 requires-python = ">=3.12"
@@ -16,6 +16,11 @@ dependencies = [
     "python-multipart>=0.0.18,<1.0.0",
     "langgraph>=0.3.0,<2.0.0",
     "langgraph-checkpoint-sqlite>=2.0.0,<4.0.0",
+    "langchain>=1.0.0,<2.0.0",
+    "langchain-google-genai>=2.1.0,<5.0.0",
+    "langchain-openai>=0.3.0,<2.0.0",
+    "langchain-anthropic>=0.3.0,<2.0.0",
+    "langchain-ollama>=0.3.0,<2.0.0",
     "google-genai>=1.0.0,<2.0.0",
     "pymupdf>=1.25.0,<2.0.0",
     "openpyxl>=3.1.5,<4.0.0",

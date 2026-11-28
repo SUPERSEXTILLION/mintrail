@@ -4,7 +4,7 @@ import { isFixtureMode } from "../dev/fixtures";
 import { api } from "../lib/api";
 import type { Range } from "../lib/range";
 import AgUiBlocks, { type AgUiBlock } from "./AgUiBlocks";
-import { Button, MintlineLogoMark, Modal, TextInput } from "./kit";
+import { Button, MintrailLogoMark, Modal, TextInput } from "./kit";
 import MarkdownMessage from "./MarkdownMessage";
 
 const QUICK_PROMPTS = [
@@ -223,7 +223,7 @@ export default function AdvisorDrawer({
       open={open}
       onOpenChange={onOpenChange}
       eyebrow="AI Financial Assistant · AG-UI"
-      title="Ask Mintline"
+      title="Ask Mintrail"
       description="Interactive visual analysis with live read-only queries across your entire vault"
       headerAction={
         messages.length > 0 ? (
@@ -245,7 +245,7 @@ export default function AdvisorDrawer({
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
             <div className="mb-4 grid size-12 place-items-center rounded-card border border-circuit bg-abyss">
-              <MintlineLogoMark className="size-7" />
+              <MintrailLogoMark className="size-7" />
             </div>
             <h3 className="display text-xl font-medium text-t1 sm:text-2xl">
               Ask anything about your finances
@@ -279,7 +279,7 @@ export default function AdvisorDrawer({
                 }
               >
                 <div className="mono mb-1.5 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.06em] text-t3">
-                  <span>{m.role === "user" ? "You" : "Mintline Assistant"}</span>
+                  <span>{m.role === "user" ? "You" : "Mintrail Assistant"}</span>
                   {m.streaming && (
                     <span className="inline-flex items-center gap-1 text-lime">
                       <Loader2 className="size-3 animate-spin" />
@@ -347,7 +347,7 @@ export default function AdvisorDrawer({
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about your spending, top merchants, monthly cash flow, or accounts..."
-            aria-label="Ask Mintline"
+            aria-label="Ask Mintrail"
             className="h-11 flex-1 rounded-pill px-4"
           />
           <Button

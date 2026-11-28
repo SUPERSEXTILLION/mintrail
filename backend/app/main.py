@@ -21,7 +21,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s [%(name)s] %(message)s",
 )
-logger = logging.getLogger("mintline")
+logger = logging.getLogger("mintrail")
 
 _CSP_POLICY = (
     "default-src 'self'; "

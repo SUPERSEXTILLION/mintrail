@@ -1,4 +1,4 @@
-resource "google_artifact_registry_repository" "kosh" {
+resource "google_artifact_registry_repository" "mintrail" {
   project       = var.project_id
   location      = var.region
   repository_id = var.service_name

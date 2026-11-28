@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "GCP project ID for hosting Mintline"
+  description = "GCP project ID for hosting Mintrail"
   type        = string
 }
 
@@ -12,13 +12,13 @@ variable "region" {
 variable "service_name" {
   description = "Cloud Run service name"
   type        = string
-  default     = "mintline-finance"
+  default     = "mintrail-finance"
 }
 
 variable "app_name" {
   description = "Display name shown on the landing page and navigation"
   type        = string
-  default     = "Mintline"
+  default     = "Mintrail"
 }
 
 variable "image" {

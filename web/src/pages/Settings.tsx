@@ -7,13 +7,25 @@ import {
   ErrorState,
   Field,
   PageHeader,
+  Select,
   Skeleton,
   Switch,
   TerminalCard,
   TextInput,
 } from "../components/kit";
 import { api } from "../lib/api";
-import type { AiCostsData, MerchantRuleItem, UserSettingsData } from "../lib/types";
+import type { AiCostsData, LlmProviderId, MerchantRuleItem, UserSettingsData } from "../lib/types";
+
+const PROVIDER_OPTIONS: { value: LlmProviderId; label: string }[] = [
+  { value: "auto", label: "Auto-Detect Configured Provider" },
+  { value: "vertex_ai", label: "Google Vertex AI (ADC)" },
+  { value: "google_genai", label: "Google AI Studio (Gemini API Key)" },
+  { value: "openai", label: "OpenAI (GPT-4o / GPT-5)" },
+  { value: "anthropic", label: "Anthropic (Claude)" },
+  { value: "ollama", label: "Ollama (Local Models)" },
+  { value: "openai_compatible", label: "OpenAI-Compatible Gateway (LM Studio / vLLM / OpenRouter)" },
+  { value: "none", label: "Offline Mode (No AI, Rules Only)" },
+];
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<UserSettingsData | null>(null);
@@ -60,6 +72,8 @@ export default function SettingsPage() {
           fy_start_month: settings.fy_start_month,
           auto_purge_files: settings.auto_purge_files,
           cash_withdrawal_as_expense: settings.cash_withdrawal_as_expense,
+          llm_provider: settings.llm_provider,
+          llm_base_url: settings.llm_base_url,
           models: settings.models,
         },
       });
@@ -99,15 +113,42 @@ export default function SettingsPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card
-            eyebrow="Model Routing"
-            title="AI Models & Preferences"
+            eyebrow="Universal LangGraph LLM Gateway"
+            title="AI Provider & Model Routing"
             action={
-              <Badge tone={settings.vertex_configured ? "mint" : "med"}>
-                {settings.vertex_configured ? "AI Connected" : "AI Not Configured"}
+              <Badge tone={settings.ai_configured ? "mint" : "med"}>
+                {settings.ai_configured ? `Active: ${settings.active_provider}` : "Offline / Rules Only"}
               </Badge>
             }
           >
             <form onSubmit={saveSettings} className="space-y-5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <Field label="AI Provider">
+                  <Select
+                    ariaLabel="AI Provider"
+                    value={settings.llm_provider}
+                    onValueChange={(val) => {
+                      const nextProv = val as LlmProviderId;
+                      const preset = settings.provider_presets?.[nextProv];
+                      setSettings({
+                        ...settings,
+                        llm_provider: nextProv,
+                        models: preset ? { ...preset } : settings.models,
+                      });
+                    }}
+                    options={PROVIDER_OPTIONS}
+                  />
+                </Field>
+                <Field label="Gateway / Ollama Base URL (optional)">
+                  <TextInput
+                    className="mono"
+                    placeholder="http://localhost:11434 or https://openrouter.ai/api/v1"
+                    value={settings.llm_base_url}
+                    onChange={(e) => setSettings({ ...settings, llm_base_url: e.target.value })}
+                  />
+                </Field>
+              </div>
+
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <Field label="Fast Chat & Tagger">
                   <TextInput
@@ -152,6 +193,10 @@ export default function SettingsPage() {
                   />
                 </Field>
               </div>
+              <p className="mono text-[11px] text-t3">
+                Tip: Mix any provider per tier using provider:model syntax (e.g. ollama:qwen3:8b,
+                openai:gpt-4o, anthropic:claude-sonnet-4-5, vertex_ai:gemini-4-argon).
+              </p>
 
               <div className="space-y-4 border-t border-divider pt-5">
                 <div className="flex items-center justify-between gap-4">
@@ -208,7 +253,8 @@ export default function SettingsPage() {
                     ${costs.total_estimated_cost_usd.toFixed(4)}
                   </div>
                   <div className="mono mt-1.5 text-[11px] text-t3">
-                    project={settings.gcp_project_id || "unset"} · region={settings.vertex_location}
+                    provider={settings.active_provider}
+                    {settings.gcp_project_id ? ` · project=${settings.gcp_project_id}` : ""}
                   </div>
                 </div>
 

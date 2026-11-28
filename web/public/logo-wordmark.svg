@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" width="248" height="64" fill="none">
   <defs>
-    <linearGradient id="mintlineMain" x1="6" y1="12" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mintrailMain" x1="6" y1="12" x2="58" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#7fee64" />
       <stop offset="60%" stop-color="#3fe280" />
       <stop offset="100%" stop-color="#18b759" />
     </linearGradient>
-    <linearGradient id="mintlineAccent" x1="26" y1="32" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mintrailAccent" x1="26" y1="32" x2="46" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#3fe280" />
       <stop offset="100%" stop-color="#09af58" />
     </linearGradient>
   </defs>
   <path
     d="M6 52V12H16.5L32 27.5L47.5 12H58V52H51V20L19 52V27.5L25.5 34L29 30.5L13 14.5V52H6Z"
-    fill="url(#mintlineMain)"
+    fill="url(#mintrailMain)"
   />
-  <polygon points="26,52 46,32 46,52" fill="url(#mintlineAccent)" />
+  <polygon points="26,52 46,32 46,52" fill="url(#mintrailAccent)" />
   <text
     x="74"
     y="44"
@@ -23,5 +23,5 @@
     font-size="34"
     font-weight="500"
     letter-spacing="-0.8"
-  >Mintline</text>
+  >Mintrail</text>
 </svg>

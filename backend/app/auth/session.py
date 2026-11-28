@@ -2,7 +2,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app.core.config import Settings
 
-_SALT = "kosh-session-v1"
+_SALT = "mintrail-session-v1"
 
 
 def _serializer(settings: Settings) -> URLSafeTimedSerializer:

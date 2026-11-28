@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Mintline"
+    app_name: str = "Mintrail"
     app_env: str = "development"
     public_base_url: str = "http://localhost:8000"
     show_public_landing: bool = True
@@ -28,13 +28,35 @@ class Settings(BaseSettings):
     auth_mode: Literal["google_oauth", "local"] = "local"
     allowed_emails: str = ""
     session_secret: str = DEFAULT_INSECURE_SESSION_SECRET
-    session_cookie_name: str = "kosh_session"
+    session_cookie_name: str = "mintrail_session"
     session_cookie_secure: bool = False
     session_max_age_seconds: int = 60 * 60 * 24 * 14
 
     google_client_id: str = ""
     google_client_secret: str = ""
     local_single_user: bool = False
+
+    # Universal LangGraph LLM Gateway
+    # auto | vertex_ai | google_genai | openai | anthropic | ollama | openai_compatible | none
+    llm_provider: Literal[
+        "auto",
+        "vertex_ai",
+        "google_genai",
+        "openai",
+        "anthropic",
+        "ollama",
+        "openai_compatible",
+        "none",
+    ] = "auto"
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    google_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("GOOGLE_API_KEY", "GEMINI_API_KEY"),
+    )
+    openai_api_key: str = ""
+    anthropic_api_key: str = ""
+    ollama_base_url: str = "http://localhost:11434"
 
     gcp_project_id: str = Field(
         default="",
