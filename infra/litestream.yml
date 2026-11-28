@@ -1,0 +1,9 @@
+dbs:
+  - path: /data/app.db
+    replicas:
+      - type: gcs
+        bucket: ${GCS_BUCKET}
+        path: db/app.db
+        sync-interval: 5s
+        snapshot-interval: 6h
+        retention: 168h

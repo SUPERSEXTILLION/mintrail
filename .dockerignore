@@ -1,0 +1,17 @@
+.git
+.venv
+docs
+data
+web/node_modules
+web/dist
+infra/terraform/.terraform
+*.db
+*.db-wal
+*.db-shm
+*.pdf
+*.xlsx
+*.xls
+.env
+.env.*
+__pycache__
+.pytest_cache

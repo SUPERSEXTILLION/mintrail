@@ -1,0 +1,25 @@
+services:
+  kosh:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    ports:
+      - "8000:8080"
+    environment:
+      APP_NAME: ${APP_NAME:-Kosh}
+      AUTH_MODE: ${AUTH_MODE:-local}
+      SHOW_PUBLIC_LANDING: ${SHOW_PUBLIC_LANDING:-true}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-to-a-long-random-secret}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-gemini-4-hydrogen}
+      GEMINI_MODEL_VISION: ${GEMINI_MODEL_VISION:-gemini-4-argon}
+      GEMINI_MODEL_RECONCILER: ${GEMINI_MODEL_RECONCILER:-gemini-4-carbon}
+      GEMINI_MODEL_ADVISOR: ${GEMINI_MODEL_ADVISOR:-gemini-4-neon}
+      AUTO_PURGE_FILES: ${AUTO_PURGE_FILES:-false}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

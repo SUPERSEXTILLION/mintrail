@@ -50,7 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Mount compiled Vite SPA if present (production single-container Cloud Run build)
     dist_path = (
-        Path(cfg.web_dist_dir) if cfg.web_dist_dir else Path(__file__).resolve().parents[3] / "web" / "dist"
+        Path(cfg.web_dist_dir) if cfg.web_dist_dir else Path(__file__).resolve().parents[2] / "web" / "dist"
     )
     if dist_path.is_dir() and (dist_path / "index.html").is_file():
         assets_dir = dist_path / "assets"
