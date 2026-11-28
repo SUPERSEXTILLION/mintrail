@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BarChart3,
   FileUp,
   LayoutDashboard,
   LogOut,
@@ -8,6 +9,7 @@ import {
   Repeat,
   Settings,
   Sun,
+  Target,
   Wallet,
   X,
 } from "lucide-react";
@@ -21,8 +23,10 @@ const NAV_ITEMS = [
   { path: "/", label: "Overview", icon: LayoutDashboard },
   { path: "/accounts", label: "Accounts", icon: Wallet },
   { path: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { path: "/reports", label: "Reports", icon: BarChart3 },
+  { path: "/plan", label: "Plan", icon: Target },
+  { path: "/recurring", label: "Bills", icon: Repeat },
   { path: "/imports", label: "Imports", icon: FileUp },
-  { path: "/recurring", label: "Recurring", icon: Repeat },
   { path: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -56,7 +60,7 @@ export default function Shell() {
           {/* Center: Top-level nav links with Sandclock 3px Signal Mint active bottom border */}
           <nav
             aria-label="Primary navigation"
-            className="hidden h-full items-stretch gap-7 lg:flex"
+            className="hidden h-full items-stretch gap-5 lg:flex"
           >
             {NAV_ITEMS.map(({ path, label }) => (
               <NavLink

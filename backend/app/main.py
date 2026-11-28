@@ -11,6 +11,8 @@ from app.api.auth import router as auth_router
 from app.api.categories import router as categories_router
 from app.api.imports import router as imports_router
 from app.api.overview import router as overview_router
+from app.api.plan import router as plan_router
+from app.api.reports import router as reports_router
 from app.api.settings import router as settings_router
 from app.api.transactions import router as transactions_router
 from app.core.config import Settings
@@ -90,6 +92,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(categories_router)
     app.include_router(imports_router)
     app.include_router(overview_router)
+    app.include_router(reports_router)
+    app.include_router(plan_router)
     app.include_router(transactions_router)
     app.include_router(settings_router)
 

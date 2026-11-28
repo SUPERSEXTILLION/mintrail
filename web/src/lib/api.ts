@@ -5,7 +5,9 @@ import {
   FIXTURE_CATEGORIES,
   FIXTURE_IMPORTS,
   FIXTURE_OVERVIEW,
+  FIXTURE_PLAN,
   FIXTURE_RECURRING,
+  FIXTURE_REPORTS,
   FIXTURE_REVIEW_QUEUE,
   FIXTURE_RULES,
   FIXTURE_SETTINGS,
@@ -31,6 +33,8 @@ function fixtureResponse(path: string, method: string, body?: unknown): unknown 
     return FIXTURE_USER;
   }
   if (clean === "/api/v1/overview") return FIXTURE_OVERVIEW;
+  if (clean === "/api/v1/reports/summary") return FIXTURE_REPORTS;
+  if (clean === "/api/v1/plan/overview") return FIXTURE_PLAN;
   if (clean === "/api/v1/accounts" && method === "GET") return FIXTURE_ACCOUNTS;
   if (clean === "/api/v1/categories" && method === "GET") return { items: FIXTURE_CATEGORIES };
   if (clean === "/api/v1/rules" && method === "GET") return { items: FIXTURE_RULES };

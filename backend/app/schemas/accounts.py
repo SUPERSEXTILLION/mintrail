@@ -10,15 +10,23 @@ AccountKind = Literal[
     "fd",
     "rd",
     "loan",
+    "mortgage",
+    "auto_loan",
+    "other_liability",
     "stock",
     "mutual_fund",
+    "crypto",
+    "property",
+    "vehicle",
     "epf",
     "gold",
     "chit",
     "other_asset",
 ]
 
-LIABILITY_KINDS: frozenset[str] = frozenset({"loan", "credit_card"})
+LIABILITY_KINDS: frozenset[str] = frozenset(
+    {"loan", "credit_card", "mortgage", "auto_loan", "other_liability"}
+)
 
 
 class AccountCreate(BaseModel):

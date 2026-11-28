@@ -17,10 +17,23 @@ def _compute_derived_balance(kind: str, metadata: dict, explicit_balance: int | 
         if grams is not None and rate is not None:
             val = (Decimal(str(grams)) * Decimal(str(rate))).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
             return int(val)
+    if kind == "crypto":
+        qty = metadata.get("quantity")
+        unit_price = metadata.get("unit_price_minor")
+        if qty is not None and unit_price is not None:
+            val = (Decimal(str(qty)) * Decimal(str(unit_price))).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP
+            )
+            return int(val)
     if kind == "fd" and metadata.get("principal_minor") is not None:
         return int(metadata["principal_minor"])
-    if kind == "loan" and metadata.get("outstanding_minor") is not None:
+    if (
+        kind in {"loan", "mortgage", "auto_loan", "other_liability"}
+        and metadata.get("outstanding_minor") is not None
+    ):
         return int(metadata["outstanding_minor"])
+    if kind in {"property", "vehicle"} and metadata.get("market_value_minor") is not None:
+        return int(metadata["market_value_minor"])
     if kind in {"stock", "mutual_fund", "epf"} and metadata.get("current_value_minor") is not None:
         return int(metadata["current_value_minor"])
     return 0
@@ -69,6 +82,8 @@ def list_accounts_with_summary(db: Session, *, user_id: int, include_archived: b
         "liquid_minor": 0,
         "fixed_income_minor": 0,
         "market_minor": 0,
+        "crypto_minor": 0,
+        "property_vehicle_minor": 0,
         "offline_retirement_minor": 0,
         "liabilities_minor": 0,
     }
@@ -86,16 +101,22 @@ def list_accounts_with_summary(db: Session, *, user_id: int, include_archived: b
                 by_group["fixed_income_minor"] += bal
             elif acct.kind in {"stock", "mutual_fund"}:
                 by_group["market_minor"] += bal
+            elif acct.kind == "crypto":
+                by_group["crypto_minor"] += bal
+            elif acct.kind in {"property", "vehicle"}:
+                by_group["property_vehicle_minor"] += bal
             else:
                 by_group["offline_retirement_minor"] += bal
         items.append(serialize_account(acct, pending_links=pending_counts.get(acct.id, 0)))
 
+    debt_to_asset_pct = round((total_liabilities / total_assets) * 100.0, 1) if total_assets > 0 else 0.0
     return {
         "items": items,
         "summary": {
             "total_assets_minor": total_assets,
             "total_liabilities_minor": total_liabilities,
             "net_worth_minor": total_assets - total_liabilities,
+            "debt_to_asset_pct": debt_to_asset_pct,
             **by_group,
         },
     }

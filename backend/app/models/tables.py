@@ -261,6 +261,44 @@ class PortfolioValuation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
 
+class Budget(Base):
+    __tablename__ = "budgets"
+    __table_args__ = (UniqueConstraint("user_id", "category_id", name="uq_budget_user_category"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("categories.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    monthly_limit_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    alert_threshold_pct: Mapped[int] = mapped_column(Integer, default=80, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class FinancialGoal(Base):
+    __tablename__ = "financial_goals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    icon: Mapped[str] = mapped_column(String(40), default="target", nullable=False)
+    target_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    current_minor: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    monthly_contribution_minor: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    target_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    linked_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
 

@@ -24,8 +24,14 @@ export type AccountKind =
   | "fd"
   | "rd"
   | "loan"
+  | "mortgage"
+  | "auto_loan"
+  | "other_liability"
   | "stock"
   | "mutual_fund"
+  | "crypto"
+  | "property"
+  | "vehicle"
   | "epf"
   | "gold"
   | "chit"
@@ -50,9 +56,12 @@ export type AccountsSummary = {
   total_assets_minor: number;
   total_liabilities_minor: number;
   net_worth_minor: number;
+  debt_to_asset_pct?: number;
   liquid_minor: number;
   fixed_income_minor: number;
   market_minor: number;
+  crypto_minor?: number;
+  property_vehicle_minor?: number;
   offline_retirement_minor: number;
   liabilities_minor: number;
 };
@@ -278,4 +287,113 @@ export type AiCostsData = {
     estimated_cost_usd: number;
     created_at: string | null;
   }[];
+};
+
+export type SankeyData = {
+  inflows: { name: string; amount_minor: number }[];
+  total_inflow_minor: number;
+  total_spend_minor: number;
+  investments_minor: number;
+  surplus_minor: number;
+  net_savings_minor: number;
+  categories: { name: string; color_token: string; amount_minor: number; count: number }[];
+  sub_items: { parent: string; name: string; amount_minor: number; color_token: string }[];
+};
+
+export type MoneyInOutPoint = {
+  month: string;
+  inflow_minor: number;
+  outflow_minor: number;
+  investment_minor: number;
+  net_minor: number;
+  savings_rate_pct: number;
+};
+
+export type NetWorthPoint = {
+  month: string;
+  assets_minor: number;
+  liabilities_minor: number;
+  net_worth_minor: number;
+};
+
+export type ReportsSummaryData = {
+  range: { label: string; from: string; to: string };
+  sankey: SankeyData;
+  money_in_out: MoneyInOutPoint[];
+  net_worth: {
+    current_minor: number;
+    change_minor: number;
+    change_pct: number;
+    series: NetWorthPoint[];
+  };
+  income_statement: {
+    inflow_minor: number;
+    true_spend_minor: number;
+    refunds_minor: number;
+    investments_minor: number;
+    net_savings_minor: number;
+    savings_rate_pct: number;
+    income_rows: { name: string; amount_minor: number }[];
+    expense_rows: { name: string; color_token: string; amount_minor: number; count: number }[];
+  };
+  balance_sheet: {
+    summary: AccountsSummary;
+    assets: AccountItem[];
+    liabilities: AccountItem[];
+  };
+};
+
+export type BudgetItem = {
+  id: number;
+  category_id: number;
+  category_name: string;
+  color_token: string;
+  monthly_limit_minor: number;
+  spent_minor: number;
+  remaining_minor: number;
+  projected_minor: number;
+  pct_used: number;
+  alert_threshold_pct: number;
+  status: "ok" | "warning" | "over";
+  notes: string;
+};
+
+export type FinancialGoalItem = {
+  id: number;
+  name: string;
+  icon: string;
+  target_minor: number;
+  current_minor: number;
+  remaining_minor: number;
+  monthly_contribution_minor: number;
+  required_monthly_minor: number | null;
+  months_remaining: number | null;
+  target_date: string | null;
+  linked_account_id: number | null;
+  linked_account_name: string | null;
+  pct_complete: number;
+  status: string;
+  notes: string;
+};
+
+export type PlanOverviewData = {
+  month: string;
+  days_elapsed: number;
+  days_in_month: number;
+  budget_summary: {
+    total_budgeted_minor: number;
+    total_spent_minor: number;
+    remaining_minor: number;
+    over_budget_count: number;
+  };
+  budgets: BudgetItem[];
+  goals: FinancialGoalItem[];
+  fire_baseline: {
+    current_net_worth_minor: number;
+    avg_monthly_inflow_minor: number;
+    avg_monthly_spend_minor: number;
+    avg_monthly_savings_minor: number;
+    annual_spend_minor: number;
+    fire_target_25x_minor: number;
+  };
 };
