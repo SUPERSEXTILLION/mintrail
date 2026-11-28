@@ -37,6 +37,7 @@
     <img src="https://img.shields.io/badge/Python-3.12+-171717?style=flat-square&logo=python&logoColor=7fee64" alt="Python 3.12+" />
     <img src="https://img.shields.io/badge/FastAPI-0.115+-171717?style=flat-square&logo=fastapi&logoColor=3fe280" alt="FastAPI" />
     <img src="https://img.shields.io/badge/LangGraph-Multi--Agent-171717?style=flat-square&logo=langchain&logoColor=7fee64" alt="LangGraph" />
+    <img src="https://img.shields.io/badge/AG--UI-1.0%20Generative%20UI-171717?style=flat-square&color=3fe280&labelColor=171717" alt="AG-UI 1.0" />
     <img src="https://img.shields.io/badge/React-19-171717?style=flat-square&logo=react&logoColor=3fe280" alt="React 19" />
     <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-171717?style=flat-square&logo=tailwindcss&logoColor=7fee64" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/SQLite-WAL%20+%20Litestream-171717?style=flat-square&logo=sqlite&logoColor=3fe280" alt="SQLite" />
@@ -125,8 +126,14 @@ Most personal finance tools either force you to hand over live banking credentia
     </td>
   </tr>
   <tr>
-    <td colspan="2" valign="top">
-      <strong>7. System Configuration, AI Cost Telemetry &amp; Local Rules</strong><br />
+    <td width="50%" valign="top">
+      <strong>7. Ask Mintline (AG-UI Conversational Assistant)</strong><br />
+      <sub>Centered popout assistant with live read-only SQLite tool calls, streaming AG-UI KPI grids, category bars, monthly charts, transaction tables, and GFM Markdown.</sub>
+      <br /><br />
+      <img src="assets/ask-ai-agui.png" alt="Mintline Ask AI AG-UI Popout" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>8. System Configuration, AI Cost Telemetry &amp; Local Rules</strong><br />
       <sub>Customize model routing tiers, auto-purge source files after verified import, inspect token cost telemetry, manage deterministic local rules, and download full JSON backups.</sub>
       <br /><br />
       <img src="assets/settings-telemetry.png" alt="Mintline Settings and AI Telemetry" width="100%" />
@@ -291,7 +298,8 @@ terraform apply
 | **Auth** | `GET /api/v1/auth/google/start` / `callback` | Google OAuth 2.0 PKCE login + `ALLOWED_EMAILS` check |
 | **Auth** | `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Session profile &amp; logout |
 | **Overview** | `GET /api/v1/overview?range=1Y` | KPIs, trend series, categories, top merchants, daily heatmap, recurring |
-| **Assistant** | `POST /api/v1/advisor/ask` | Fast-tier AI financial Q&amp;A over aggregated window metrics |
+| **Assistant (AG-UI)** | `POST /api/v1/advisor/stream` | AG-UI 1.0 SSE stream with live read-only DB tool calls &amp; generative UI blocks |
+| **Assistant (JSON)** | `POST /api/v1/advisor/ask` | Fast-tier AI financial Q&amp;A over live vault metrics |
 | **Accounts** | `GET / POST / PATCH / DELETE /api/v1/accounts` | Full portfolio CRUD (banks, cards, FD, RD, Gold, Chits, EPF, Loans) |
 | **Transactions** | `GET /api/v1/transactions` | Search, multi-filter (direction, account, category, type, date, review), sort, pagination &amp; totals |
 | **Transactions** | `PATCH /api/v1/transactions/{id}` | Inline category, type, merchant, and notes updates |
