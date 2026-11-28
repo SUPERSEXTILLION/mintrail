@@ -48,6 +48,12 @@ variable "custom_domain" {
   default     = ""
 }
 
+variable "vertex_location" {
+  description = "Vertex AI endpoint location (e.g., global, asia-south1, us-central1)"
+  type        = string
+  default     = "global"
+}
+
 variable "gemini_model_fast" {
   type    = string
   default = "gemini-4-hydrogen"

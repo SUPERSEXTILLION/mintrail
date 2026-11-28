@@ -42,19 +42,22 @@ async def answer_financial_question(
 
     models = resolve_model_tiers(settings, user.model_overrides_json)
     advisor_model = models["advisor"]
-    if not settings.gemini_api_key and gemini is None:
-        # Offline fallback summary when GEMINI_API_KEY is not configured yet
+    if not settings.gcp_project_id and gemini is None:
+        # Offline fallback summary when Vertex AI GCP_PROJECT_ID is not configured yet
         top_cat = overview["categories"][0]["name"] if overview["categories"] else "N/A"
         answer = (
             f"For {start_date.isoformat()} to {end_date.isoformat()}: "
             f"Inflow was {context['inflow']}, true spend was {context['true_spend']} "
             f"(top category: {top_cat}), investments added were {context['investments_added']}, "
             f"and net worth stands at {context['net_worth']}. "
-            "Configure GEMINI_API_KEY in your environment to unlock full Gemini 4 Neon narrative analysis."
+            "Configure GCP_PROJECT_ID with Google ADC to unlock full Vertex AI Gemini 4 Neon analysis."
         )
         return {"answer": answer, "model": "offline-summary", "estimated_cost_usd": 0.0}
 
-    client = gemini or GeminiClient(settings.gemini_api_key)
+    client = gemini or GeminiClient(
+        project_id=settings.gcp_project_id,
+        location=settings.vertex_location,
+    )
     answer, usage = await client.generate_advisor_answer(
         question=question,
         context_summary=context,

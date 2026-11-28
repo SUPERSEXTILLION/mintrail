@@ -127,7 +127,10 @@ def _emit(deps: IngestionDependencies, import_id: int, stage: str, progress: int
 
 
 def build_ingestion_graph(deps: IngestionDependencies, token_ledger: TokenLedger):
-    gemini = deps.gemini or GeminiClient(deps.settings.gemini_api_key)
+    gemini = deps.gemini or GeminiClient(
+        project_id=deps.settings.gcp_project_id,
+        location=deps.settings.vertex_location,
+    )
 
     async def node_intake(state: IngestionState) -> IngestionState:
         _emit(deps, state["import_id"], "intake", 10, "Decrypting and scrubbing PII")

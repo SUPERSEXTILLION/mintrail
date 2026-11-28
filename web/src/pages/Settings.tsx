@@ -99,8 +99,10 @@ export default function SettingsPage() {
           <Card
             title="Gemini 4 Model Routing & Preferences"
             action={
-              <Badge tone={settings.gemini_configured ? "mint" : "med"}>
-                {settings.gemini_configured ? "Gemini API Connected" : "API Key Missing"}
+              <Badge tone={settings.vertex_configured ? "mint" : "med"}>
+                {settings.vertex_configured
+                  ? `Vertex AI ADC (${settings.vertex_location})`
+                  : "GCP Project Missing"}
               </Badge>
             }
           >

@@ -1,6 +1,5 @@
 locals {
   secret_ids = {
-    GEMINI_API_KEY       = "${var.service_name}-gemini-api-key"
     GOOGLE_CLIENT_ID     = "${var.service_name}-google-client-id"
     GOOGLE_CLIENT_SECRET = "${var.service_name}-google-client-secret"
     SESSION_SECRET       = "${var.service_name}-session-secret"

@@ -61,19 +61,24 @@ class TokenLedger:
 
 
 class GeminiClient:
-    """Thin async wrapper over google-genai for structured Gemini 4 multimodal extraction and tagging."""
+    """Thin async wrapper over google-genai using Vertex AI + Google ADC (no static API keys)."""
 
-    def __init__(self, api_key: str):
-        self.api_key = api_key
+    def __init__(self, *, project_id: str, location: str = "global"):
+        self.project_id = project_id.strip()
+        self.location = location.strip() or "global"
         self._client: Any = None
 
     def _get_client(self):
-        if not self.api_key:
-            raise RuntimeError("GEMINI_API_KEY is not configured")
+        if not self.project_id:
+            raise RuntimeError("GCP_PROJECT_ID is not configured for Vertex AI ADC authentication")
         if self._client is None:
             from google import genai
 
-            self._client = genai.Client(api_key=self.api_key)
+            self._client = genai.Client(
+                vertexai=True,
+                project=self.project_id,
+                location=self.location,
+            )
         return self._client
 
     def _extract_usage(self, response: Any) -> dict[str, int]:

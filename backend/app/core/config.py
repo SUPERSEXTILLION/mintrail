@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     local_single_user: bool = False
 
-    gemini_api_key: str = ""
+    gcp_project_id: str = ""
+    vertex_location: str = "global"
     gemini_model_fast: str = "gemini-4-hydrogen"
     gemini_model_vision: str = "gemini-4-argon"
     gemini_model_reconciler: str = "gemini-4-carbon"

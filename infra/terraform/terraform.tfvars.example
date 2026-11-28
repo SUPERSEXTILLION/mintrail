@@ -9,7 +9,8 @@ show_public_landing = true
 custom_domain       = ""
 auto_purge_files    = false
 
-# Configurable Gemini 4 model tiers
+# Vertex AI ADC & configurable Gemini 4 model tiers (uses Cloud Run SA via ADC, no API key)
+vertex_location         = "global"
 gemini_model_fast       = "gemini-4-hydrogen"
 gemini_model_vision     = "gemini-4-argon"
 gemini_model_reconciler = "gemini-4-carbon"

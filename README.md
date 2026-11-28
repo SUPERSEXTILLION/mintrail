@@ -24,7 +24,8 @@ Built to eliminate manual monthly Excel bookkeeping across multiple banks, credi
 
 ```bash
 cp .env.example .env
-# Add your GEMINI_API_KEY and change SESSION_SECRET in .env
+# Set GCP_PROJECT_ID, change SESSION_SECRET in .env, and authenticate via Google ADC:
+# gcloud auth application-default login
 docker compose up --build
 ```
 
@@ -62,7 +63,7 @@ All GCP infrastructure lives in `infra/terraform/` using a single scale-to-zero 
    terraform -chdir=infra/terraform init
    terraform -chdir=infra/terraform apply
    ```
-4. Populate the four Secret Manager secrets created by Terraform (`GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`).
+4. Populate the three Secret Manager secrets created by Terraform (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`). Vertex AI calls authenticate automatically via the Cloud Run service account using Google ADC (`roles/aiplatform.user`), with zero static Gemini API keys.
 5. Build and push the container image to the Artifact Registry repo output by Terraform, update `public_base_url` / OAuth redirect URI (`<service_url>/api/v1/auth/google/callback`), and deploy.
 
 ## Repository Layout

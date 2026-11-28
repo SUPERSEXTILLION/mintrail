@@ -10,6 +10,8 @@ locals {
     STORAGE_BACKEND         = "gcs"
     GCS_BUCKET              = google_storage_bucket.vault.name
     AUTO_PURGE_FILES        = tostring(var.auto_purge_files)
+    GCP_PROJECT_ID          = var.project_id
+    VERTEX_LOCATION         = var.vertex_location
     GEMINI_MODEL_FAST       = var.gemini_model_fast
     GEMINI_MODEL_VISION     = var.gemini_model_vision
     GEMINI_MODEL_RECONCILER = var.gemini_model_reconciler
@@ -104,6 +106,7 @@ resource "google_cloud_run_v2_service" "kosh" {
     google_project_service.api,
     google_secret_manager_secret_iam_member.runtime_access,
     google_storage_bucket_iam_member.runtime_vault,
+    google_project_iam_member.runtime_vertex_ai,
   ]
 }
 

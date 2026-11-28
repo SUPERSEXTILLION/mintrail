@@ -30,7 +30,9 @@ def get_user_settings(
         "auto_purge_files": user.auto_purge_files,
         "cash_withdrawal_as_expense": user.cash_withdrawal_as_expense,
         "models": resolve_model_tiers(settings, user.model_overrides_json),
-        "gemini_configured": bool(settings.gemini_api_key),
+        "vertex_configured": bool(settings.gcp_project_id),
+        "gcp_project_id": settings.gcp_project_id,
+        "vertex_location": settings.vertex_location,
     }
 
 

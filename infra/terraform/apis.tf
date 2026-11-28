@@ -5,6 +5,7 @@ locals {
     "storage.googleapis.com",
     "secretmanager.googleapis.com",
     "iam.googleapis.com",
+    "aiplatform.googleapis.com",
   ])
 }
 

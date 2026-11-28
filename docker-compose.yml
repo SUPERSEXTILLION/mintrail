@@ -14,7 +14,9 @@ services:
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+      VERTEX_LOCATION: ${VERTEX_LOCATION:-global}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-/adc/application_default_credentials.json}
       GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-gemini-4-hydrogen}
       GEMINI_MODEL_VISION: ${GEMINI_MODEL_VISION:-gemini-4-argon}
       GEMINI_MODEL_RECONCILER: ${GEMINI_MODEL_RECONCILER:-gemini-4-carbon}
@@ -22,4 +24,6 @@ services:
       AUTO_PURGE_FILES: ${AUTO_PURGE_FILES:-false}
     volumes:
       - ./data:/data
+      # Uncomment to mount host Google ADC credentials for local Vertex AI calls:
+      # - ${HOME}/.config/gcloud:/adc:ro
     restart: unless-stopped

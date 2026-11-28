@@ -199,7 +199,9 @@ export const FIXTURE_SETTINGS: UserSettingsData = {
     reconciler: "gemini-4-carbon",
     advisor: "gemini-4-neon",
   },
-  gemini_configured: true,
+  vertex_configured: true,
+  gcp_project_id: "demo-gcp-project",
+  vertex_location: "global",
 };
 
 export const FIXTURE_AI_COSTS: AiCostsData = {

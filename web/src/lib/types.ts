@@ -243,7 +243,9 @@ export type UserSettingsData = {
     reconciler: string;
     advisor: string;
   };
-  gemini_configured: boolean;
+  vertex_configured: boolean;
+  gcp_project_id: string;
+  vertex_location: string;
 };
 
 export type AiCostsData = {
