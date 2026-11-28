@@ -1,0 +1,58 @@
+# Never commit docs or any markdown files except root README.md
+docs/
+*.md
+!/README.md
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Local SQLite databases and runtime data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Personal financial statements (never commit raw statements)
+*.pdf
+*.xlsx
+*.xls
+statements/
+uploads/
+
+# Node / Web
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo
+
+# Terraform
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+infra/terraform/terraform.tfvars
+infra/terraform/*.auto.tfvars
+crash.log
+
+# Local tooling and OS
+.DS_Store
+.superpowers/
+.claude/
+.swarm/
+.playwright-mcp/

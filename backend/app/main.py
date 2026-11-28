@@ -1,0 +1,58 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.api.auth import router as auth_router
+from app.core.config import Settings
+from app.db.session import create_db_engine, init_db, make_session_factory
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    cfg = settings or Settings()
+    engine = create_db_engine(cfg.database_path)
+    session_factory = make_session_factory(engine)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        init_db(engine)
+        yield
+        engine.dispose()
+
+    app = FastAPI(title=cfg.app_name, version="0.1.0", lifespan=lifespan)
+    app.state.settings = cfg
+    app.state.engine = engine
+    app.state.session_factory = session_factory
+
+    @app.get("/api/v1/health", tags=["system"])
+    def health() -> dict:
+        return {
+            "status": "ok",
+            "app_name": cfg.app_name,
+            "auth_mode": cfg.auth_mode,
+        }
+
+    app.include_router(auth_router)
+
+    # Mount compiled Vite SPA if present (production single-container Cloud Run build)
+    dist_path = (
+        Path(cfg.web_dist_dir) if cfg.web_dist_dir else Path(__file__).resolve().parents[3] / "web" / "dist"
+    )
+    if dist_path.is_dir() and (dist_path / "index.html").is_file():
+        assets_dir = dist_path / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            candidate = dist_path / full_path
+            if full_path and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(dist_path / "index.html")
+
+    return app
+
+
+app = create_app()
