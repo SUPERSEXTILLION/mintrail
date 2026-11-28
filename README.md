@@ -7,9 +7,9 @@
   <h3>Self-Hosted Multi-Agent Personal Finance &amp; Wealth Terminal</h3>
 
   <p>
-    <strong>Every rupee, bank, card, FD, RD, SIP, EPF, Gold gram, and Chit in one private terminal.</strong><br />
-    Drop raw PDF, Excel, or CSV bank statements for balance-verified AI extraction, zero double-counting reconciliation,
-    full-year spend analytics, and local-first wealth tracking on a single container.
+    <strong>Every rupee, bank, card, crypto wallet, property, vehicle, FD, RD, SIP, EPF, Gold gram, and Chit in one private terminal.</strong><br />
+    Drop raw PDF, Excel, or CSV bank statements for balance-verified AI extraction (Vertex AI, OpenAI, Anthropic, Local Ollama, or Offline Rules-Only),
+    zero double-counting reconciliation, interactive Cashflow Sankey &amp; Net Worth reports, monthly budgets, FIRE planning, and a Bills Calendar on a single container.
   </p>
 
   <p>
@@ -71,10 +71,14 @@ Most personal finance tools either force you to hand over live banking credentia
 |---|:---:|:---:|:---:|:---:|
 | **Zero third-party bank credentials** | Yes | Yes | Partial | No |
 | **Balance-verified PDF / Excel / CSV OCR** | Yes (`0` paise delta) | Manual | Limited | N/A |
+| **Universal LLM Gateway (Vertex, OpenAI, Claude, Local Ollama, Offline)** | Yes | N/A | Locked | N/A |
 | **Zero double-counting (UTR transfer &amp; CRED pairing)** | Yes | Manual | Rare | Partial |
-| **Offline wealth (FD, RD, Gold grams, Chits, EPF, Loans)** | Yes | Manual | Rare | No |
+| **Full Assets &amp; Debts (Banks, Crypto, Property, Vehicles, Gold, Chits, Mortgages)** | Yes | Manual | Partial | No |
+| **Cashflow Sankey, Net Worth History, Money In/Out &amp; P&amp;L/Balance Sheet Reports** | Yes | Manual | Paid | No |
+| **Financial Plan (Monthly Budgets, Wealth Goals &amp; FIRE Simulator)** | Yes | Manual | Paid | No |
+| **Bills Calendar &amp; Auto-Detected Recurring Commitments** | Yes | Manual | Partial | Partial |
 | **Human-in-the-Loop rules (tag once -> 0 tokens forever)** | Yes | N/A | Partial | Partial |
-| **Interactive AI Financial Assistant** | Yes | No | Paid Add-on | No |
+| **AG-UI Conversational Assistant (live SQLite tools + charts)** | Yes | No | Paid Add-on | No |
 | **Self-hostable on 1 container ($0/mo Cloud Run tier)** | Yes | N/A | No | No |
 | **Open Source (MIT License)** | Yes | N/A | No | No |
 
@@ -85,56 +89,84 @@ Most personal finance tools either force you to hand over live banking credentia
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>1. Overview &amp; Cash-Flow Oscilloscope</strong><br />
+      <strong>1. Private Landing &amp; Owner Vault Sign-In</strong><br />
+      <sub>Hardened local Argon2id vault authentication or Google OAuth 2.0 PKCE with email allowlist, PII-scrubbed RAM-only ingestion, and instant <code>?fixtures=1</code> demo mode.</sub>
+      <br /><br />
+      <img src="assets/landing-signin.png" alt="Mintrail Landing and Sign-In" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. Overview &amp; Cash-Flow Oscilloscope</strong><br />
       <sub>Live Net Worth, Inflow, True Spend (net of refunds), Savings Rate, Investments Added, and Category Donut across <code>7d</code> to <code>All</code> or custom ranges.</sub>
       <br /><br />
       <img src="assets/overview-dashboard.png" alt="Mintrail Overview Dashboard" width="100%" />
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
-      <strong>2. Full-Range Calendar Spend Matrix</strong><br />
-      <sub>365-day / 53-week GitHub-style daily spend matrix with hover spend readouts, Top Merchants, and Recurring Commitments.</sub>
+      <strong>3. Reports: Interactive 4-Column Cashflow Sankey</strong><br />
+      <sub>Traces every rupee from income sources through central cash flow into categories, investments, surplus, and top sub-merchants with live hover allocation readouts.</sub>
+      <br /><br />
+      <img src="assets/reports-sankey.png" alt="Mintrail Cashflow Sankey Report" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. Reports: Net Worth History &amp; Money In vs Out</strong><br />
+      <sub>Historical Assets, decreasing Debt paydown, and Net Worth trajectory paired with diverging monthly Money In / Money Out bars, net cashline, P&amp;L, Balance Sheet, CSV &amp; Print/PDF.</sub>
+      <br /><br />
+      <img src="assets/reports-networth-flow.png" alt="Mintrail Net Worth and Money In Out Charts" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>5. Wealth Plan: FIRE Simulator, Budgets &amp; Goals</strong><br />
+      <sub>Inflation-adjusted Financial Independence simulator seeded from live net worth, monthly category spending guardrails with pace projections, and account-linked wealth goals.</sub>
+      <br /><br />
+      <img src="assets/plan-fire-budgets.png" alt="Mintrail Financial Plan, Budgets, Goals and FIRE Simulator" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>6. Interactive Monthly Bills Calendar &amp; Commitments</strong><br />
+      <sub>Calendar and List views plotting recurring bills, EMIs, SIPs, subscriptions, and payroll onto exact due dates with a live Day Inspector and price-change alerts.</sub>
+      <br /><br />
+      <img src="assets/bills-calendar.png" alt="Mintrail Monthly Bills Calendar" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>7. Full-Range Calendar Spend Matrix &amp; Merchants</strong><br />
+      <sub>365-day / 53-week GitHub-style daily spend matrix with hover spend readouts, Top Merchants, and Recurring Commitments summary.</sub>
       <br /><br />
       <img src="assets/overview-heatmap.png" alt="Mintrail Spend Heatmap and Merchants" width="100%" />
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
-      <strong>3. Unified Accounts &amp; Offline Wealth Hub</strong><br />
-      <sub>Track Savings Banks, Credit Cards, Cash Wallets, FDs, RDs, Stocks, Mutual Funds, EPF, 24K Gold (<code>grams x rate</code>), Chits, and Loans.</sub>
+      <strong>8. Unified Balance Sheet: Assets &amp; Debts Hub</strong><br />
+      <sub>Assets vs Debts ratio bar across Banks, Crypto, Properties, Vehicles, Stocks, Mutual Funds, FDs, RDs, EPF, 24K Gold (<code>grams x rate</code>), Chits, Cards, Mortgages, and Loans.</sub>
       <br /><br />
       <img src="assets/accounts-wealth.png" alt="Mintrail Accounts and Wealth" width="100%" />
     </td>
-    <td width="50%" valign="top">
-      <strong>4. Canonical Transactions Ledger</strong><br />
-      <sub>Search merchant/UPI remark/UTR, filter by Debit/Credit/Account/Category/Type/Date/Review, sort by date or amount, with inline tagging &amp; live totals.</sub>
-      <br /><br />
-      <img src="assets/transactions-ledger.png" alt="Mintrail Transactions Ledger" width="100%" />
-    </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>5. Statement Ingestion &amp; HIL Review Inbox</strong><br />
+      <strong>9. Canonical Transactions Ledger</strong><br />
+      <sub>Search merchant/UPI remark/UTR, multi-filter by Debit/Credit/Account/Category/Type/Date/Review, sort by date or amount, inline tag, manual entry, and CSV export.</sub>
+      <br /><br />
+      <img src="assets/transactions-ledger.png" alt="Mintrail Transactions Ledger" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <strong>10. Statement Ingestion &amp; HIL Review Inbox</strong><br />
       <sub>Drop password-protected PDFs or spreadsheets with live SSE progress streaming, balance-checksum verification, and merchant-grouped one-click rule learning.</sub>
       <br /><br />
       <img src="assets/imports-triage.png" alt="Mintrail Imports and Review Queue" width="100%" />
     </td>
-    <td width="50%" valign="top">
-      <strong>6. Auto-Detected Recurring Commitments</strong><br />
-      <sub>Detects monthly, quarterly, and yearly subscriptions, EMIs, SIPs, utilities, and payroll streams with automatic price-change alerts.</sub>
-      <br /><br />
-      <img src="assets/recurring-commitments.png" alt="Mintrail Recurring Commitments" width="100%" />
-    </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>7. Ask Mintrail (AG-UI Conversational Assistant)</strong><br />
-      <sub>Centered popout assistant with live read-only SQLite tool calls, streaming AG-UI KPI grids, category bars, monthly charts, transaction tables, and GFM Markdown.</sub>
+      <strong>11. Ask Mintrail (AG-UI Conversational Assistant)</strong><br />
+      <sub>Centered popout assistant with live read-only SQLite tool calls, real token streaming across any LLM provider, AG-UI KPI grids, category bars, monthly charts, and GFM Markdown.</sub>
       <br /><br />
       <img src="assets/ask-ai-agui.png" alt="Mintrail Ask AI AG-UI Popout" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <strong>8. System Configuration, AI Cost Telemetry &amp; Local Rules</strong><br />
-      <sub>Customize model routing tiers, auto-purge source files after verified import, inspect token cost telemetry, manage deterministic local rules, and download full JSON backups.</sub>
+      <strong>12. Universal LLM Gateway, Telemetry &amp; Local Rules</strong><br />
+      <sub>Switch between Vertex AI, Gemini API, OpenAI, Anthropic, Local Ollama, OpenRouter/LM Studio, or Offline Mode; inspect token costs; manage local rules; export/restore lossless JSON backups.</sub>
       <br /><br />
       <img src="assets/settings-telemetry.png" alt="Mintrail Settings and AI Telemetry" width="100%" />
     </td>
@@ -306,9 +338,13 @@ terraform apply
 | **Auth** | `GET /api/v1/auth/google/start` / `callback` | Google OAuth 2.0 PKCE login + `ALLOWED_EMAILS` check |
 | **Auth** | `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Session profile &amp; logout |
 | **Overview** | `GET /api/v1/overview?range=1Y` | KPIs, trend series, categories, top merchants, daily heatmap, recurring |
-| **Assistant (AG-UI)** | `POST /api/v1/advisor/stream` | AG-UI 1.0 SSE stream with live read-only DB tool calls &amp; generative UI blocks |
+| **Reports** | `GET /api/v1/reports/summary?range=1Y` | 4-column Cashflow Sankey, Net Worth &amp; Debt history, Money In/Out, P&amp;L &amp; Balance Sheet |
+| **Reports Export** | `GET /api/v1/reports/financial-statement.csv` | Executive Income Statement &amp; Balance Sheet CSV download |
+| **Plan** | `GET /api/v1/plan/overview` | Monthly category budgets with live pace, wealth goals, and FIRE simulator baseline |
+| **Plan CRUD** | `POST / DELETE /api/v1/plan/budgets`, `POST / PATCH / DELETE /api/v1/plan/goals` | Create/update monthly category budgets and account-linked financial goals |
+| **Assistant (AG-UI)** | `POST /api/v1/advisor/stream` | AG-UI 1.0 SSE stream with live read-only DB tool calls, real token streaming &amp; generative UI blocks |
 | **Assistant (JSON)** | `POST /api/v1/advisor/ask` | Fast-tier AI financial Q&amp;A over live vault metrics |
-| **Accounts** | `GET / POST / PATCH / DELETE /api/v1/accounts` | Full portfolio CRUD (banks, cards, FD, RD, Gold, Chits, EPF, Loans) |
+| **Accounts** | `GET / POST / PATCH / DELETE /api/v1/accounts` | Full Assets &amp; Debts CRUD (banks, crypto, property, vehicles, stocks, MFs, FDs, gold, chits, mortgages, loans) |
 | **Transactions** | `GET / POST /api/v1/transactions` | Search, multi-filter, sort, pagination, manual entry &amp; totals |
 | **Transactions** | `PATCH / DELETE /api/v1/transactions/{id}` | Inline category, type, merchant, notes updates &amp; deletion |
 | **Transactions** | `GET /api/v1/transactions/export.csv` | Download CSV-injection-safe canonical ledger (`mintrail-transactions.csv`) |
@@ -382,11 +418,16 @@ All contributors and community members are expected to foster a welcoming, respe
 
 ## Roadmap
 
+- [x] Universal LangGraph LLM Gateway (Vertex AI ADC, Gemini API, OpenAI, Anthropic, Local Ollama, OpenAI-compatible &amp; Offline mode)
+- [x] Cashflow Sankey, Net Worth History, Money In vs Money Out &amp; Executive P&amp;L / Balance Sheet Reports
+- [x] Financial Plan: Monthly Category Budgets, Wealth Goals Tracker &amp; FIRE Projection Simulator
+- [x] Monthly Bills Calendar View &amp; Expanded Assets/Debts (Crypto, Properties, Vehicles, Mortgages, Auto Loans)
+- [x] Lossless JSON Vault Backup &amp; Restore + Manual Transaction Entry
+- [ ] Mutual fund CAMS/KFintech CAS importer with live AMFI/market pricing &amp; XIRR calculation
 - [ ] Multi-currency live FX conversion for USD/EUR/GBP accounts and stocks
-- [ ] Mutual fund CAS / NSDL consolidated statement importer with XIRR calculation
-- [ ] Monthly category budgets with proactive overspend alerts
-- [ ] Recurring bill due-date reminders and anomaly detection notifications
-- [ ] Mobile PWA quick-entry form for daily cash-wallet expenses
+- [ ] Native MCP Server exposing read/write ledger tools to Claude Desktop, Cursor &amp; Antigravity
+- [ ] Zero-credential local IMAP / Gmail transaction alert &amp; e-statement watcher
+- [ ] Mobile PWA quick-entry drawer for daily cash-wallet expenses
 
 ---
 

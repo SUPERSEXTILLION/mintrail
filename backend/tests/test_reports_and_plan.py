@@ -141,6 +141,28 @@ def test_reports_sankey_net_worth_money_in_out_and_csv(tmp_path: Path):
         assert "INCOME STATEMENT" in csv_resp.text
         assert "BALANCE SHEET" in csv_resp.text
 
+        # Add Loan EMI across 2 months and confirm Total Debts decreases over time
+        loan_cat = next((c for c in cats if "emi" in c["name"].lower() or "loan" in c["name"].lower()), None)
+        if loan_cat is None:
+            loan_cat = client.post("/api/v1/categories", json={"name": "Loan EMI", "kind": "expense"}).json()
+        client.post(
+            "/api/v1/transactions",
+            json={
+                "account_id": acct["id"],
+                "txn_date": "2026-11-05",
+                "direction": "debit",
+                "amount_minor": 1500000,
+                "merchant_clean": "HDFC Loan EMI",
+                "category_id": loan_cat["id"],
+            },
+        )
+        rep2 = client.get("/api/v1/reports/summary?from=2026-10-01&to=2026-11-30").json()
+        series = rep2["net_worth"]["series"]
+        assert len(series) == 2
+        assert series[0]["liabilities_minor"] == 1500000
+        assert series[1]["liabilities_minor"] == 0
+        assert series[0]["liabilities_minor"] > series[1]["liabilities_minor"]
+
 
 def test_plan_budgets_goals_and_cross_user_isolation(tmp_path: Path):
     with _setup_client(tmp_path) as client:

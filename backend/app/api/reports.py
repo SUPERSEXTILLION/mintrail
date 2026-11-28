@@ -63,12 +63,16 @@ def get_reports_summary(
 
     include_cash = bool(user.cash_withdrawal_as_expense)
 
-    # 1. Income sources, expense categories + sub-merchants, and monthly Money In / Money Out
+    # 1. Income sources, expense categories + sub-merchants, debt repayments, and monthly Money In / Out
+    acct_data = list_accounts_with_summary(db, user_id=user.id)
+    summary = acct_data["summary"]
+    liab_ids = {a["id"] for a in acct_data["items"] if a["is_liability"]}
+
     inflow_by_source: dict[str, int] = defaultdict(int)
     expense_by_cat: dict[str, dict] = {}
     merchants_by_cat: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     monthly_map: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"inflow_minor": 0, "outflow_minor": 0, "investment_minor": 0}
+        lambda: {"inflow_minor": 0, "outflow_minor": 0, "investment_minor": 0, "debt_repaid_minor": 0}
     )
 
     total_inflow = 0
@@ -77,19 +81,31 @@ def get_reports_summary(
     total_investments = 0
 
     for t in txns:
+        ym = t.txn_date.strftime("%Y-%m")
+        cat = cats.get(t.category_id) if t.category_id else None
+        cat_lower = (cat.name if cat else "").lower()
+        # Track monthly debt/EMI paydown even on paired transfers to liability accounts
+        if (
+            t.direction == "debit"
+            and (
+                t.linked_asset_account_id in liab_ids
+                or any(k in cat_lower for k in ("loan", "emi", "mortgage", "debt"))
+            )
+            or t.direction == "credit"
+            and t.account_id in liab_ids
+        ):
+            monthly_map[ym]["debt_repaid_minor"] += t.amount_minor
+
         if _is_paired_internal_transfer(t):
             continue
-        ym = t.txn_date.strftime("%Y-%m")
         if _counts_as_inflow(t):
             total_inflow += t.amount_minor
             monthly_map[ym]["inflow_minor"] += t.amount_minor
-            cat = cats.get(t.category_id) if t.category_id else None
             src_name = cat.name if cat else "Uncategorized Inflow"
             inflow_by_source[src_name] += t.amount_minor
         elif t.txn_type == "expense" or (include_cash and t.txn_type == "cash_withdrawal"):
             gross_expense += t.amount_minor
             monthly_map[ym]["outflow_minor"] += t.amount_minor
-            cat = cats.get(t.category_id) if t.category_id else None
             c_name = cat.name if cat else "Uncategorized"
             c_color = cat.color_token if cat else "med"
             entry = expense_by_cat.setdefault(
@@ -102,7 +118,6 @@ def get_reports_summary(
         elif t.txn_type == "refund":
             total_refunds += t.amount_minor
             monthly_map[ym]["outflow_minor"] = max(0, monthly_map[ym]["outflow_minor"] - t.amount_minor)
-            cat = cats.get(t.category_id) if t.category_id else None
             c_name = cat.name if cat else "Uncategorized"
             if c_name in expense_by_cat:
                 expense_by_cat[c_name]["amount_minor"] = max(
@@ -183,9 +198,7 @@ def get_reports_summary(
             }
         )
 
-    # 3. Net Worth historical trajectory (back-cast from balance sheet + monthly net cashflow + valuations)
-    acct_data = list_accounts_with_summary(db, user_id=user.id)
-    summary = acct_data["summary"]
+    # 3. Net Worth historical trajectory (back-cast assets + decreasing debt paydown from present)
     curr_assets = summary["total_assets_minor"]
     curr_liab = summary["total_liabilities_minor"]
 
@@ -196,9 +209,8 @@ def get_reports_summary(
         .order_by(PortfolioValuation.as_of_date.asc())
         .all()
     )
-    liab_ids = {a["id"] for a in acct_data["items"] if a["is_liability"]}
 
-    # Back-cast monthly asset trajectory from present using monthly net cashflow deltas
+    # Back-cast monthly asset & liability trajectories from present using cashflow & debt repayments
     net_worth_series: list[dict] = []
     if months:
         running_assets = curr_assets
@@ -217,6 +229,8 @@ def get_reports_summary(
                 m = monthly_map[ym]
                 delta = m["inflow_minor"] - m["outflow_minor"]
                 running_assets = max(0, running_assets - delta)
+                # Going backward in time: debt was higher before this month's EMI/loan repayments
+                running_liab = max(0, running_liab + m["debt_repaid_minor"])
         net_worth_series = list(reversed(reversed_pts))
 
         # Overlay exact valuation snapshots on months where full multi-account snapshots exist

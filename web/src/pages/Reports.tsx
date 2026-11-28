@@ -21,12 +21,13 @@ export default function ReportsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const currency = me?.default_currency || "INR";
+  const rangeQuery = rangeToQuery(range);
 
-  const load = async () => {
+  const load = async (q: string = rangeQuery) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api<ReportsSummaryData>(`/api/v1/reports/summary?${rangeToQuery(range)}`);
+      const res = await api<ReportsSummaryData>(`/api/v1/reports/summary?${q}`);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load financial reports");
@@ -36,11 +37,11 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    void load();
+    void load(rangeQuery);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range]);
+  }, [rangeQuery]);
 
-  const csvUrl = `/api/v1/reports/financial-statement.csv?${rangeToQuery(range)}`;
+  const csvUrl = `/api/v1/reports/financial-statement.csv?${rangeQuery}`;
 
   return (
     <div className="space-y-8">
