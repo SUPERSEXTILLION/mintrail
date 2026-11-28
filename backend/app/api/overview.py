@@ -2,10 +2,11 @@ import logging
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.agents.advisor_graph import answer_financial_question
+from app.agents.advisor_graph import answer_financial_question, stream_advisor_agui
 from app.auth.deps import get_current_user, get_db, get_settings
 from app.core.config import Settings
 from app.models.tables import User
@@ -84,3 +85,33 @@ async def advisor_ask(
     except Exception as exc:
         logger.exception("Advisor query failed")
         raise HTTPException(status_code=502, detail=f"AI assistant unavailable: {exc}") from exc
+
+
+@router.post("/advisor/stream")
+async def advisor_stream_agui(
+    body: AdvisorQuestion,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> StreamingResponse:
+    start_d, end_d, _label = resolve_date_range(
+        preset=body.range,
+        date_from=body.date_from,
+        date_to=body.date_to,
+        fy_start_month=user.fy_start_month,
+        db=db,
+        user_id=user.id,
+    )
+    return StreamingResponse(
+        stream_advisor_agui(
+            db=db,
+            settings=settings,
+            user=user,
+            question=body.question,
+            start_date=start_d,
+            end_date=end_d,
+            history=[{"role": h.role, "text": h.text} for h in body.history],
+        ),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

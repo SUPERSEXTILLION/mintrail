@@ -456,6 +456,7 @@ export function Sheet({
   title,
   description,
   eyebrow,
+  wide = false,
   children,
 }: {
   open: boolean;
@@ -463,13 +464,19 @@ export function Sheet({
   title: string;
   description?: string;
   eyebrow?: string;
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--color-scrim)] backdrop-blur-[4px]" />
-        <DialogPrimitive.Content className="fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l border-circuit bg-ground p-6 outline-none">
+        <DialogPrimitive.Content
+          className={cx(
+            "fixed top-0 right-0 z-50 flex h-full w-full flex-col border-l border-circuit bg-ground p-6 outline-none",
+            wide ? "max-w-xl" : "max-w-md",
+          )}
+        >
           <div className="flex items-start justify-between gap-3 border-b border-divider pb-4">
             <div>
               {eyebrow && <Eyebrow className="mb-1">{eyebrow}</Eyebrow>}
