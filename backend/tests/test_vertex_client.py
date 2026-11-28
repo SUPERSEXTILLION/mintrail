@@ -57,8 +57,17 @@ def test_advisor_uses_lightweight_fast_model(tmp_path):
     used_models: list[str] = []
 
     class FakeGemini:
-        async def generate_advisor_answer(self, *, question, context_summary, model_id):
+        async def generate_advisor_answer(
+            self, *, question, context_summary, model_id, tools=None, history=None
+        ):
             used_models.append(model_id)
+            assert tools is not None and len(tools) == 6
+            # Verify tool callables actually query the SQLite vault safely
+            by_name = {fn.__name__: fn for fn in tools}
+            cov = by_name["get_data_coverage"]()
+            assert cov["total_transactions"] == 0
+            accts = by_name["list_accounts"]()
+            assert accts["accounts"] == []
             return "All good.", {"input_tokens": 100, "output_tokens": 20}
 
     settings = Settings(

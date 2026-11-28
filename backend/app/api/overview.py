@@ -16,11 +16,17 @@ logger = logging.getLogger("mintline.overview")
 router = APIRouter(prefix="/api/v1", tags=["overview"])
 
 
+class AdvisorTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(max_length=4000)
+
+
 class AdvisorQuestion(BaseModel):
     question: str = Field(min_length=2, max_length=1000)
     range: str | None = None
     date_from: date | None = None
     date_to: date | None = None
+    history: list[AdvisorTurn] = Field(default_factory=list)
 
 
 @router.get("/overview")
@@ -73,6 +79,7 @@ async def advisor_ask(
             question=body.question,
             start_date=start_d,
             end_date=end_d,
+            history=[{"role": h.role, "text": h.text} for h in body.history],
         )
     except Exception as exc:
         logger.exception("Advisor query failed")

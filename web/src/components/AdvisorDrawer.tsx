@@ -1,16 +1,16 @@
-import { Terminal } from "lucide-react";
+import { Database, Terminal } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import type { Range } from "../lib/range";
 import { Button, Sheet, TextInput } from "./kit";
 
 const QUICK_PROMPTS = [
-  "Summarize my cash flow and savings rate",
-  "Where can I cut recurring spend?",
-  "Compare food & dining vs groceries",
+  "Where is my major spend across all time?",
+  "Summarize my monthly cash flow and savings rate",
+  "List my top 5 largest expenses and recurring bills",
 ];
 
-type Message = { role: "user" | "assistant"; text: string; model?: string };
+type Message = { role: "user" | "assistant"; text: string; toolsUsed?: string[] };
 
 export default function AdvisorDrawer({
   open,
@@ -28,19 +28,23 @@ export default function AdvisorDrawer({
   const ask = async (q: string) => {
     const trimmed = q.trim();
     if (!trimmed || loading) return;
+    const historyPayload = messages.slice(-8).map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
     setQuestion("");
     setLoading(true);
     try {
       const payload =
         "from" in range
-          ? { question: trimmed, date_from: range.from, date_to: range.to }
-          : { question: trimmed, range: range.preset };
-      const res = await api<{ answer: string; model: string }>("/api/v1/advisor/ask", {
+          ? { question: trimmed, date_from: range.from, date_to: range.to, history: historyPayload }
+          : { question: trimmed, range: range.preset, history: historyPayload };
+      const res = await api<{ answer: string; tools_used?: string[] }>("/api/v1/advisor/ask", {
         method: "POST",
         body: payload,
       });
-      setMessages((prev) => [...prev, { role: "assistant", text: res.answer, model: res.model }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: res.answer, toolsUsed: res.tools_used },
+      ]);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -57,7 +61,7 @@ export default function AdvisorDrawer({
       onOpenChange={onOpenChange}
       eyebrow="AI Financial Assistant"
       title="Ask My Finances"
-      description="Instant analysis over your selected date window"
+      description="Live read-only query access across your entire ledger, accounts, and recurring bills"
     >
       <div className="flex h-full flex-col gap-4">
         <div className="flex flex-wrap gap-1.5">
@@ -80,8 +84,8 @@ export default function AdvisorDrawer({
                 <Terminal className="size-3.5" />
                 <span>session://ready</span>
               </div>
-              Ask about spending spikes, savings rate, recurring commitments, or category shifts in
-              your selected date window.
+              Ask about spending breakdowns across any month or financial year, top merchants,
+              account balances, or recurring commitments.
             </div>
           )}
           {messages.map((m, idx) => (
@@ -93,14 +97,20 @@ export default function AdvisorDrawer({
                   : "mr-3 rounded-card border border-circuit bg-abyss p-3.5 text-xs text-t1"
               }
             >
-              <div className="mono mb-1 text-[10px] uppercase tracking-[0.06em] text-t3">
-                {m.role === "user" ? "$ query" : "> assistant"}
+              <div className="mono mb-1 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.06em] text-t3">
+                <span>{m.role === "user" ? "$ query" : "> assistant"}</span>
+                {m.toolsUsed && m.toolsUsed.length > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[10px] text-moss-70">
+                    <Database className="size-2.5 text-signal" />
+                    {m.toolsUsed.length} {m.toolsUsed.length === 1 ? "query" : "queries"}
+                  </span>
+                )}
               </div>
               <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
             </div>
           ))}
           {loading && (
-            <div className="mono text-xs text-lime">&gt; analyzing aggregated ledger metrics...</div>
+            <div className="mono text-xs text-lime">&gt; querying ledger and analyzing metrics...</div>
           )}
         </div>
 
@@ -114,7 +124,7 @@ export default function AdvisorDrawer({
           <TextInput
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about spending or cash flow..."
+            placeholder="Ask about spending, merchants, or cash flow..."
             aria-label="Ask My Finances"
           />
           <Button variant="primary" type="submit" disabled={loading || !question.trim()}>

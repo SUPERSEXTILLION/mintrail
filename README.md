@@ -13,17 +13,20 @@
   </p>
 
   <p>
-    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/stargazers">
-      <img src="https://img.shields.io/github/stars/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=7fee64&labelColor=171717" alt="GitHub Stars" />
+    <a href="https://github.com/supersextillion-oss">
+      <img src="https://img.shields.io/badge/org-Supersextillion%20OSS-7fee64?style=flat-square&labelColor=171717" alt="Supersextillion OSS" />
     </a>
-    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/network/members">
-      <img src="https://img.shields.io/github/forks/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="GitHub Forks" />
+    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/stargazers">
+      <img src="https://img.shields.io/github/stars/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=7fee64&labelColor=171717" alt="GitHub Stars" />
     </a>
-    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/issues">
-      <img src="https://img.shields.io/github/issues/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=9cbf93&labelColor=171717" alt="GitHub Issues" />
+    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/network/members">
+      <img src="https://img.shields.io/github/forks/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="GitHub Forks" />
     </a>
-    <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/commits/main">
-      <img src="https://img.shields.io/github/last-commit/gsantoshkumar1999/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="Last Commit" />
+    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/issues">
+      <img src="https://img.shields.io/github/issues/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=9cbf93&labelColor=171717" alt="GitHub Issues" />
+    </a>
+    <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/commits/main">
+      <img src="https://img.shields.io/github/last-commit/supersextillion-oss/personal-expense-tracker-ai-agents?style=flat-square&color=3fe280&labelColor=171717" alt="Last Commit" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/license-MIT-3fe280?style=flat-square&labelColor=171717" alt="License: MIT" />
@@ -191,7 +194,7 @@ flowchart LR
 
 ```bash
 # 1. Clone and configure
-git clone https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents.git
+git clone https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents.git
 cd personal-expense-tracker-ai-agents
 cp .env.example .env
 # Edit .env and set GCP_PROJECT_ID (and AUTH_MODE=local for local password login)
@@ -374,13 +377,14 @@ All contributors and community members are expected to foster a welcoming, respe
 ## Repository Stats &amp; Contributors
 
 <div align="center">
-  <a href="https://github.com/gsantoshkumar1999/personal-expense-tracker-ai-agents/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=gsantoshkumar1999/personal-expense-tracker-ai-agents" alt="Mintline Contributors" />
+  <a href="https://github.com/supersextillion-oss/personal-expense-tracker-ai-agents/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=supersextillion-oss/personal-expense-tracker-ai-agents" alt="Mintline Contributors" />
   </a>
 </div>
 
 <br />
 
+- **Supersextillion OSS** ([github.com/supersextillion-oss](https://github.com/supersextillion-oss)) - Parent Open-Source Organization
 - **Santosh Kumar G** ([@gsantoshkumar1999](https://github.com/gsantoshkumar1999)) - Creator &amp; Maintainer
 
 If Mintline saves you hours of monthly spreadsheet bookkeeping, consider giving the repository a **Star**!

@@ -208,23 +208,52 @@ class GeminiClient:
         question: str,
         context_summary: dict,
         model_id: str,
+        tools: list[Any] | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> tuple[str, dict[str, int]]:
         from google.genai import types
 
+        system_instruction = (
+            "You are Mintline, a sharp, concise personal finance analyst with direct read-only "
+            "database tools over the user's private ledger. "
+            "Rules:\n"
+            "1. Never invent numbers or guess totals. Use your tools to inspect the actual database.\n"
+            "2. If the user's currently selected dashboard window has zero transactions or the user "
+            "asks a broad question (like 'where is my major spend across?' or 'biggest expenses'), "
+            "ALWAYS call get_data_coverage() first and then call get_spending_summary(), "
+            "get_monthly_breakdown(), search_transactions(), list_accounts(), or "
+            "list_recurring_commitments() across the timeframe that actually has data!\n"
+            "3. Present clear bullet points with exact INR amounts and dates. Never mention internal "
+            "JSON field names like top_categories or raw tool names in prose. Avoid em dashes."
+        )
+
+        transcript = ""
+        if history:
+            recent = history[-8:]
+            lines = [f"{m.get('role', 'user').upper()}: {m.get('text', '')}" for m in recent]
+            transcript = "Recent conversation:\n" + "\n".join(lines) + "\n\n"
+
         prompt = (
-            "You are Mintline, a concise personal finance analyst. Answer strictly from the provided "
-            "aggregated metrics (all amounts are already formatted in major currency units). "
-            "Do not invent numbers. Avoid em dashes.\n\n"
-            f"Aggregated Financial Context:\n{json.dumps(context_summary, indent=2)}\n\n"
+            f"Active dashboard snapshot:\n{json.dumps(context_summary, indent=2)}\n\n"
+            f"{transcript}"
             f"User Question: {question}"
         )
         client = self._get_client()
 
         def _call():
+            cfg_kwargs: dict[str, Any] = {
+                "temperature": 0.2,
+                "system_instruction": system_instruction,
+            }
+            if tools:
+                cfg_kwargs["tools"] = tools
+                cfg_kwargs["automatic_function_calling"] = types.AutomaticFunctionCallingConfig(
+                    maximum_remote_calls=8,
+                )
             return client.models.generate_content(
                 model=model_id,
                 contents=prompt,
-                config=types.GenerateContentConfig(temperature=0.2),
+                config=types.GenerateContentConfig(**cfg_kwargs),
             )
 
         resp = await asyncio.to_thread(_call)

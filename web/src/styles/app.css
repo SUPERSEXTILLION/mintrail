@@ -21,6 +21,30 @@
     background: color-mix(in srgb, var(--color-lime) 28%, transparent);
     color: var(--color-t1);
   }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-circuit) var(--color-ground);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-circuit);
+    border-radius: 9999px;
+    border: 2px solid var(--color-ground);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-moss-70);
+  }
 }
 
 /* Display typography (Space Grotesk / Goga + Aeonik fusion) */

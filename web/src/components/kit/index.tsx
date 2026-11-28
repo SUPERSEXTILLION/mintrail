@@ -507,7 +507,22 @@ function monthDays(year: number, month: number): (string | null)[] {
   return cells;
 }
 
-/** Designed Radix Popover date-range calendar (no native date input). */
+const MONTH_OPTIONS: SelectOption[] = [
+  { value: "0", label: "Jan" },
+  { value: "1", label: "Feb" },
+  { value: "2", label: "Mar" },
+  { value: "3", label: "Apr" },
+  { value: "4", label: "May" },
+  { value: "5", label: "Jun" },
+  { value: "6", label: "Jul" },
+  { value: "7", label: "Aug" },
+  { value: "8", label: "Sep" },
+  { value: "9", label: "Oct" },
+  { value: "10", label: "Nov" },
+  { value: "11", label: "Dec" },
+];
+
+/** Designed Radix Popover date-range calendar with direct month/year selectors (no native date input). */
 export function DateRangePopover({
   from,
   to,
@@ -520,23 +535,34 @@ export function DateRangePopover({
   onSelect: (range: { from: string; to: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const nowYear = new Date().getUTCFullYear();
   const initialDate = from ? new Date(`${from}T00:00:00Z`) : new Date();
   const [viewYear, setViewYear] = useState(initialDate.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getUTCMonth());
   const [draftFrom, setDraftFrom] = useState(from);
   const [draftTo, setDraftTo] = useState(to);
 
+  const yearOptions: SelectOption[] = [];
+  for (let y = nowYear + 1; y >= 2018; y--) {
+    yearOptions.push({ value: String(y), label: String(y) });
+  }
+
   const cells = monthDays(viewYear, viewMonth);
-  const monthLabel = new Date(Date.UTC(viewYear, viewMonth, 1)).toLocaleString("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
   const stepMonth = (delta: number) => {
     const next = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
     setViewYear(next.getUTCFullYear());
     setViewMonth(next.getUTCMonth());
+  };
+
+  const applyQuick = (startIso: string, endIso: string) => {
+    setDraftFrom(startIso);
+    setDraftTo(endIso);
+    const dt = new Date(`${startIso}T00:00:00Z`);
+    setViewYear(dt.getUTCFullYear());
+    setViewMonth(dt.getUTCMonth());
+    onSelect({ from: startIso, to: endIso });
+    setOpen(false);
   };
 
   const pickDay = (iso: string) => {
@@ -572,27 +598,63 @@ export function DateRangePopover({
         <PopoverPrimitive.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-72 rounded-card border border-circuit bg-ground p-4 shadow-[var(--shadow-pop)]"
+          className="z-50 w-80 rounded-card border border-circuit bg-ground p-4 shadow-[var(--shadow-pop)]"
         >
-          <div className="mb-3 flex items-center justify-between">
+          {/* Quick financial-year / calendar-year jumps */}
+          <div className="mb-3 flex flex-wrap gap-1.5 border-b border-divider pb-3">
+            {[
+              { label: `FY ${String(nowYear - 1).slice(-2)}-${String(nowYear).slice(-2)}`, from: `${nowYear - 1}-04-01`, to: `${nowYear}-03-31` },
+              { label: `FY ${String(nowYear - 2).slice(-2)}-${String(nowYear - 1).slice(-2)}`, from: `${nowYear - 2}-04-01`, to: `${nowYear - 1}-03-31` },
+              { label: String(nowYear - 1), from: `${nowYear - 1}-01-01`, to: `${nowYear - 1}-12-31` },
+              { label: String(nowYear), from: `${nowYear}-01-01`, to: `${nowYear}-12-31` },
+            ].map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => applyQuick(q.from, q.to)}
+                className="t-ui mono cursor-pointer rounded-pill border border-line bg-card px-2.5 py-0.5 text-[10px] text-t2 hover:border-signal hover:text-t1"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Direct Month & Year jump selectors + prev/next steppers */}
+          <div className="mb-3 flex items-center justify-between gap-1.5">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => stepMonth(-1)}
-              className="t-ui rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
+              className="t-ui shrink-0 rounded-input border border-line p-1.5 text-t2 hover:border-circuit hover:bg-raise hover:text-t1"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronLeft className="size-3.5" />
             </button>
-            <span className="display text-xs font-medium text-t1">{monthLabel}</span>
+            <div className="grid flex-1 grid-cols-2 gap-1.5">
+              <Select
+                ariaLabel="Jump to month"
+                value={String(viewMonth)}
+                onValueChange={(v) => setViewMonth(Number(v))}
+                options={MONTH_OPTIONS}
+                className="h-8 px-2.5 text-xs"
+              />
+              <Select
+                ariaLabel="Jump to year"
+                value={String(viewYear)}
+                onValueChange={(v) => setViewYear(Number(v))}
+                options={yearOptions}
+                className="h-8 px-2.5 text-xs"
+              />
+            </div>
             <button
               type="button"
               aria-label="Next month"
               onClick={() => stepMonth(1)}
-              className="t-ui rounded-input p-1 text-t2 hover:bg-raise hover:text-t1"
+              className="t-ui shrink-0 rounded-input border border-line p-1.5 text-t2 hover:border-circuit hover:bg-raise hover:text-t1"
             >
-              <ChevronRight className="size-4" />
+              <ChevronRight className="size-3.5" />
             </button>
           </div>
+
           <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] uppercase tracking-[0.05em] text-t3">
             {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
               <div key={d} className="py-1">
